@@ -1,0 +1,2 @@
+Couleur violet texte : #492f9d
+Couleur bleu ciel arrière : #60a2c4

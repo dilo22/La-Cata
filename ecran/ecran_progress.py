@@ -1,0 +1,73 @@
+from librairie.graphique.graphique_interface import GraphiqueInterface
+from ecran.ecran import Ecran
+import tkinter as tk
+from PIL import Image, ImageTk
+
+class EcranProgress(Ecran):
+    def __init__(self, graphique: GraphiqueInterface, callback_fin_progression):
+        """
+        Initialise la classe EcranProgress.
+        ----------------------------------------------------------
+        Args:
+            graphique (GraphiqueInterface) : l'instance de la classe Graphique
+            callback_fin_progression (function) : fonction appelée à la fin de la progression
+        """
+        super().__init__()
+        self.graphique = graphique
+        self.callback_fin_progression = callback_fin_progression  # Appelé lorsque la progression est terminée
+        self.fenetre_progress = None
+        self.progress_bar = None
+        self.label = None
+        self.background_image = None
+        self.progress_completed = False  # État pour vérifier si la progression est terminée
+
+    def initialiser_interface(self):
+        self.fenetre_progress = self.graphique.creer_fenetre("Chargement", 700, 700, "images/icone.ico")
+
+        # Frame principale pour les éléments
+        root_frame = self.graphique.creer_frame(self.fenetre_progress, bg="#93cb83")
+
+        # Redimensionner l'image avant de l'afficher
+        image_originale = Image.open("images/ph.jpg")
+        image_redimensionnee = image_originale.resize((600, 600), Image.LANCZOS)
+        self.background_image = ImageTk.PhotoImage(image_redimensionnee, master=self.fenetre_progress)
+        
+        bg_image = self.graphique.creer_widget(root_frame, image=self.background_image)
+        bg_image.image = self.background_image  # Conserver une référence de l'image
+        bg_image.pack(side="top")
+        root_frame.place(relx=0.5, rely=1, anchor="s")
+
+        # Création d'une barre de progression déterminée
+        self.progress_bar = self.graphique.creer_progress_bar(root_frame, orient="horizontal", length=500,
+                                                              mode="determinate")
+        self.progress_bar.pack(side="bottom", padx=500, pady=20)
+
+        # Création d'une étiquette pour afficher le message
+        self.label = self.graphique.creer_widget(root_frame, text="Préparez-vous!", bg="#93cb83",
+                                                 font=("Verdana", 14))
+        self.label.pack(pady=10)
+
+        # Lancement de la progression
+        self.fenetre_progress.after(99, self.check_progress)
+
+        # Lier l'événement de touche pour fermer la fenêtre après la progression
+        self.fenetre_progress.bind("<Key>", self.on_key_pressed)
+
+    def check_progress(self):
+        if self.progress_bar['value'] >= 98:
+            self.progress_bar.stop()
+            self.progress_completed = True
+            self.label.config(text="APPUYER SUR UNE TOUCHE POUR CONTINUER", font=("Verdana", 10))
+        else:
+            self.progress_bar.step(1)
+            self.fenetre_progress.after(60, self.check_progress)
+
+    def on_key_pressed(self, event):
+        """Ferme la fenêtre de progression si la barre est terminée et affiche le jeu."""
+        if self.progress_completed:
+            self.graphique.fermer_fenetre(self.fenetre_progress)
+            self.callback_fin_progression()  # Appeler la fonction de rappel pour lancer EcranJeu
+
+
+    def afficher(self):
+        self.graphique.ouvrir_fenetre(self.fenetre_progress)
