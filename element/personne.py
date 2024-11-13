@@ -11,7 +11,7 @@ class Personne:
         self.age = random.randint(0, self.esperance_vie)
         self.ressources = random.randint(50, 200)
         self.argent = random.randint(20, 100)
-        self.humeur = 5
+        self.humeur = 4
 
     def afficher_infos(self):
         print(f"Nom: {self.nom}, Statut: {self.statut}, Âge: {self.age}/{self.esperance_vie}, Ressources: {self.ressources}, Argent: {self.argent}, Humeur: {self.humeur}")
