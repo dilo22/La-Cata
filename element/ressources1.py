@@ -1,5 +1,9 @@
 class Ressources1:
     def __init__(self):
+        self.reinitialiser()
+
+    def reinitialiser(self):
+        """Réinitialise les ressources pour un recalcul."""
         self.total_ressources = 0
         self.total_argent = 0
         self.total_humeur = 0

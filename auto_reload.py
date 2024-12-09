@@ -17,7 +17,7 @@ if __name__ == "__main__":
     observer.schedule(event_handler, path, recursive=True)
     observer.start()
     try:
-        import main  # Remplacez par le nom de votre fichier
+        import main  
     except Exception as e:
         print(e)
     finally:

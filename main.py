@@ -7,14 +7,15 @@ from ecran.ecran_parametres import Parametres
 from ecran.ecran_jeu import EcranJeu
 
 
-#if __name__ == "__main__":
-    # Initialisation de l'interface graphique
+
+
+# Initialisation de l'interface graphique
 graphique = GraphiqueInterfaceTk()
 
-    # Initialisation du gestionnaire d'états d'écran
+# Initialisation du gestionnaire d'états d'écran
 gestionnaire_etat_ecran = GestionnaireEtatEcran()
 
-    # Création et ajout des différents écrans au gestionnaire d'états d'écran
+# Création et ajout des différents écrans au gestionnaire d'états d'écran
 menu_principale = EcranMenu(graphique, gestionnaire_etat_ecran)
 gestionnaire_etat_ecran.ajouter_ecran(EcranEtat.MENU, menu_principale)
 
@@ -27,8 +28,8 @@ gestionnaire_etat_ecran.ajouter_ecran(EcranEtat.PARAMETRES, view_parametre)
 view_jeu = EcranJeu(graphique, gestionnaire_etat_ecran)
 gestionnaire_etat_ecran.ajouter_ecran(EcranEtat.JEU, view_jeu)
 
-    # Assurez-vous que l'état initial est bien défini sur le menu principal
-gestionnaire_etat_ecran.set_etat(EcranEtat.JEU)
 
-    # Affichage de l'état actuel du gestionnaire d'états d'écran
+#gestionnaire_etat_ecran.set_etat(EcranEtat.MENU)
+
+# Affichage de l'état actuel du gestionnaire d'états d'écran
 gestionnaire_etat_ecran.afficher_etat()

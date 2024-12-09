@@ -3,7 +3,7 @@ from enums.ecran_etat_enum import EcranEtat
 
 class GestionnaireEtatEcran:
     def __init__(self):
-        self.etat: EcranEtat = EcranEtat.JEU  # Initialiser avec l'état MENU
+        self.etat: EcranEtat = EcranEtat.MENU  # Initialiser avec l'état MENU
         self.ecrans = {}
 
     def ajouter_ecran(self, etat, ecran):
@@ -16,7 +16,7 @@ class GestionnaireEtatEcran:
         self.etat = etat
 
     def afficher_etat(self):
-        print("État actuel :", self.etat)  # Afficher l'état actuel pour le débogage
+        #print("État actuel :", self.etat)  # Afficher l'état actuel pour le débogage
         view = self.ecrans.get(self.get_etat())
         if view:
             view.initialiser_interface()

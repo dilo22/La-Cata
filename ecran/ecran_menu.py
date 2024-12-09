@@ -28,24 +28,16 @@ class EcranMenu(Ecran):
         self.frame.pack(side="top", pady=0)
 
         # Boutons du menu principal
-        self.bouton_1 = self.graphique.creer_button(frame=self.root_frame, fonction=self.ouvrir_jeu,
-                                                    bg="#492f9d", activebackground="#2a1177", label="Lancer Partie",
-                                                    font=("Verdana", 14), width=30, height=3)
+        self.bouton_1 = self.graphique.creer_button(frame=self.root_frame, fonction=self.ouvrir_jeu, bg="#492f9d", activebackground="#2a1177", label="Lancer Partie", font=("Verdana", 14), width=30, height=3)
         self.bouton_1.pack(padx=40, pady=2, expand=True)
 
-        self.bouton_2 = self.graphique.creer_button(frame=self.root_frame, fonction=self.ouvrir_parametres,
-                                                    bg="#492f9d", activebackground="#2a1177", label="Paramètres",
-                                                    font=("Verdana", 14), width=30, height=3)
+        self.bouton_2 = self.graphique.creer_button(frame=self.root_frame, fonction=self.ouvrir_parametres, bg="#492f9d", activebackground="#2a1177", label="Paramètres", font=("Verdana", 14), width=30, height=3)
         self.bouton_2.pack(padx=40, pady=2, expand=True)
 
-        self.bouton_3 = self.graphique.creer_button(frame=self.root_frame, fonction=self.ouvrir_regle,
-                                                    bg="#492f9d", activebackground="#2a1177", label="Règles",
-                                                    font=("Verdana", 14), width=30, height=3)
+        self.bouton_3 = self.graphique.creer_button(frame=self.root_frame, fonction=self.ouvrir_regle, bg="#492f9d", activebackground="#2a1177", label="Règles", font=("Verdana", 14), width=30, height=3)
         self.bouton_3.pack(padx=40, pady=2, expand=True)
 
-        self.bouton_4 = self.graphique.creer_button(frame=self.root_frame, fonction=exit, bg="#492f9d",
-                                                    activebackground="#2a1177", label="Quitter le jeu",
-                                                    font=("Verdana", 14), width=30, height=3)
+        self.bouton_4 = self.graphique.creer_button(frame=self.root_frame, fonction=exit, bg="#492f9d", activebackground="#2a1177", label="Quitter le jeu", font=("Verdana", 14), width=30, height=3)
         self.bouton_4.pack(padx=40, pady=2, expand=True)
 
     def afficher_logo(self):
@@ -62,9 +54,6 @@ class EcranMenu(Ecran):
     def ouvrir_regle(self):
         self.gestionnaire_etat_ecran.set_etat(EcranEtat.REGLE_JEU)
         self.gestionnaire_etat_ecran.afficher_etat()
-        #self.gestionnaire_etat_ecran.set_etat(EcranEtat.REGLE_JEU)
-        #self.graphique.fermer_fenetre(self.fenetre_menu)
-        #self.gestionnaire_etat_ecran.afficher_etat()
 
     def ouvrir_parametres(self):
         self.gestionnaire_etat_ecran.set_etat(EcranEtat.PARAMETRES)

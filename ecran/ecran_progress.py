@@ -7,10 +7,7 @@ class EcranProgress(Ecran):
     def __init__(self, graphique: GraphiqueInterface, callback_fin_progression):
         """
         Initialise la classe EcranProgress.
-        ----------------------------------------------------------
-        Args:
-            graphique (GraphiqueInterface) : l'instance de la classe Graphique
-            callback_fin_progression (function) : fonction appelée à la fin de la progression
+        
         """
         super().__init__()
         self.graphique = graphique

@@ -7,16 +7,20 @@ class Personne:
         self.nom = nom
         self.statut = statut
         self.couleur_vetement = couleur_vetement  # Couleur des vêtements pour différencier les personnages
-        self.esperance_vie = random.randint(30, 100)
-        self.age = random.randint(0, self.esperance_vie)
+        self.esperance_vie = random.randint(50, 100)
+        self.age = random.randint(20, self.esperance_vie)
         self.ressources = random.randint(50, 200)
         self.argent = random.randint(20, 100)
-        self.humeur = 4
-
+        self.humeur = 5
+        self.position = (0, 0) 
     def afficher_infos(self):
-        print(f"Nom: {self.nom}, Statut: {self.statut}, Âge: {self.age}/{self.esperance_vie}, Ressources: {self.ressources}, Argent: {self.argent}, Humeur: {self.humeur}")
+        print(f"Nom: {self.nom}, Statut: {self.statut}, Âge: {self.age}/{self.esperance_vie},Ressources: {self.ressources}, Argent: {self.argent}, Humeur: {self.humeur}")
         
     def dessiner_personnage(self, x, y):
+        self.position = (x, y)
+        if not hasattr(self, 'canvas') or not self.canvas:
+            raise ValueError("Canvas non défini pour ce personnage.")
+
         # Tête du personnage
         head = self.canvas.create_oval(x, y, x + 10, y + 10, fill="tan", outline="black")
         # Corps du personnage
@@ -39,6 +43,22 @@ class Personne:
             "right_leg": right_leg,
             "name_text": name_text
         }
+    def sauvegarder_infos(self):
+        """Retourne un dictionnaire contenant les informations du personnage."""
+        return {
+            "nom": self.nom,
+            "statut": self.statut,
+            "age": self.age,
+            "esperance_vie": self.esperance_vie,
+            "ressources": self.ressources,
+            "argent": self.argent,
+            "humeur": self.humeur,
+            "position": self.position
+        }
+    
+    def mettre_a_jour_canvas(self, nouveau_canvas):
+        """Met à jour le canvas associé au personnage."""
+        self.canvas = nouveau_canvas
 
 class Paysan(Personne):
     def __init__(self, canvas, nom):
@@ -69,28 +89,4 @@ class Ecclesiastique(Personne):
         return self.dessiner_personnage(x, y)
 
 
-
-"""# Exemple d'utilisation
-root = tk.Tk()
-canvas = tk.Canvas(root, width=500, height=500)
-canvas.pack()
-
-# Créer des personnages
-paysan = Paysan(canvas, "Jean")
-roturier = Roturier(canvas, "Pierre")
-artisan = Artisan(canvas, "Jacques")
-ecclesiastique = Ecclesiastique(canvas, "Claude")
-
-# Dessiner les personnages à différentes positions
-paysan.dessiner(50, 50)
-roturier.dessiner(100, 50)
-artisan.dessiner(150, 50)
-ecclesiastique.dessiner(200, 50)
-
-# Afficher les informations des personnages
-paysan.afficher_infos()
-roturier.afficher_infos()
-artisan.afficher_infos()
-ecclesiastique.afficher_infos()
-
-root.mainloop()"""
+    

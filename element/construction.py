@@ -16,7 +16,7 @@ class ElementBuilder:
         self.canvas.create_rectangle(x + 5, y + 15, x + 35, y + 35, fill="tan", outline="black")
         self.canvas.create_polygon(x, y + 15, x + 20, y - 10, x + 40, y + 15, fill="peru", outline="black")
 
-    def create_castle_village(self, x, y, accessible):
+    def create_castle_village(self, x, y, accessible=True, fill="gray"):
         base = self.canvas.create_rectangle(x, y, x + 60, y + 45, fill="gray", outline="black")
         if not accessible:
             self.canvas.itemconfig(base, fill="darkgray")
@@ -115,8 +115,8 @@ class ElementBuilder:
             )
 
         # Drapeaux au sommet des toits des tours
-        flag_height = 15  # réduit de 20 à 15
-        flag_width = 8  # réduit de 10 à 8
+        flag_height = 15  
+        flag_width = 8  
 
         # Drapeau de la tour centrale
         center_flag_pole_x = center_tower_x + center_tower_width / 2
@@ -186,33 +186,33 @@ class ElementBuilder:
 
         # Trapèze gauche
         self.canvas.create_polygon(
-            1200, 190,  # haut à gauche
-            1250, 140,  # haut à droite
-            1250, 220,  # bas à droite
-            1200, 220,  # bas à gauche
+            x-50, y+90,  # haut à gauche
+            x, y+40,  # haut à droite
+            x, y+120,  # bas à droite
+            x-50, y+120,  # bas à gauche
             fill="#d3d3d3", outline="black", width=2
         )
 
         # Trapèze droit
         self.canvas.create_polygon(
-            1350, 140,  # haut à gauche
-            1400, 190,  # haut à droite
-            1400, 220,  # bas à droite
-            1350, 220,  # bas à gauche
+            x+100, y+40,  # haut à gauche
+            x+150, y+90,  # haut à droite
+            x+150, y+120,  # bas à droite
+            x+100, y+120,  # bas à gauche
             fill="#d3d3d3", outline="black", width=2
         )
 
         # Toits inclinés des extensions latérales
-        self.canvas.create_polygon(1200, 190,
-                                   1200, 200,
-                                   1250, 150,
-                                   1250,140, 
+        self.canvas.create_polygon(x-50, y+90,
+                                   x-50, y+100,
+                                   x, y+50,
+                                   x,y+40, 
                                    fill="#A0522D", outline="black", width=2)
         
-        self.canvas.create_polygon(1350, 140,
-                                   1350, 150,
-                                   1400, 200,
-                                   1400,190,
+        self.canvas.create_polygon(x+100, y+40,
+                                   x+100, y+50,
+                                   x+150, y+100,
+                                   x+150,y+90,
                                    fill="#A0522D", outline="black", width=2)
 
         # Toit principal en triangle
@@ -277,8 +277,8 @@ class ElementBuilder:
         side_window_height = 20
 
         # Fenêtre de gauche, ajustée pour être dans le trapèze gauche
-        left_window_x = 1220
-        left_window_y = 190
+        left_window_x = x-30
+        left_window_y = y+90
         self.canvas.create_rectangle(
             left_window_x, left_window_y,
             left_window_x + side_window_width, left_window_y + side_window_height,
@@ -286,8 +286,8 @@ class ElementBuilder:
         )
 
         # Fenêtre de droite, ajustée pour être dans le trapèze droit
-        right_window_x = 1360
-        right_window_y = 190
+        right_window_x = x+110
+        right_window_y = y+90
         self.canvas.create_rectangle(
             right_window_x, right_window_y,
             right_window_x + side_window_width, right_window_y + side_window_height,
@@ -299,7 +299,7 @@ class ElementBuilder:
 
         # Base du puits (partie inférieure) - réduite
         self.canvas.create_rectangle(x - 40, y, x + 40, y + 45, fill="#D2691E", outline="black")  # Mur du puits
-        for i in range(3):  # Dessin des briques, moins de briques pour un puits plus petit
+        for i in range(3):  # Dessin des briques
             self.canvas.create_rectangle(x - 28 + i * 20, y + 5, x - 12 + i * 20, y + 20, fill="#FFB366", outline="black")
             self.canvas.create_rectangle(x - 28 + i * 20, y + 25, x - 12 + i * 20, y + 40, fill="#FFB366", outline="black")
 
@@ -307,7 +307,7 @@ class ElementBuilder:
         self.canvas.create_rectangle(x - 35, y - 50, x - 28, y, fill="#8B4513", outline="black")  # Colonne gauche
         self.canvas.create_rectangle(x + 28, y - 50, x + 35, y, fill="#8B4513", outline="black")  # Colonne droite
 
-        # Toit du puits avec trois trapèzes - réduits
+        # Toit du puits avec trois trapèzes
         # Trapèze inférieur
         self.canvas.create_polygon(x - 40, y - 50, x + 40, y - 50, x + 30, y - 65, x - 30, y - 65, fill="#CD853F", outline="black")
         # Trapèze du milieu
@@ -315,7 +315,7 @@ class ElementBuilder:
         # Trapèze supérieur
         self.canvas.create_polygon(x - 20, y - 80, x + 20, y - 80, x + 15, y - 90, x - 15, y - 90, fill="#CD853F", outline="black")
 
-        # Corde et seau - réduits
+        # Corde et seau 
         self.canvas.create_line(x, y - 50, x, y - 20, fill="black", width=2)  # Corde plus courte
         self.canvas.create_rectangle(x - 5, y - 30, x + 5, y - 20, fill="sienna", outline="black")  # Seau plus petit
 
@@ -343,6 +343,7 @@ class ElementBuilder:
         # Cheminée
         self.canvas.create_rectangle(x + 70, y - 30, x + 80, y - 10, fill="gray", outline="black")
         self.canvas.create_line(x + 75, y - 30, x + 75, y - 40, fill="black")  # Fumée (ligne simple)
+
     def create_mill(self, x, y):
         # Centre du moulin
         center_x, center_y = x + 30, y + 100  # Positionner le centre en fonction de la base
@@ -353,7 +354,7 @@ class ElementBuilder:
         inner_radius = 5
 
         # Décalage pour éloigner les rectangles des ailes du centre
-        offset_from_center = 10  # Ajustez cette valeur pour contrôler le décalage
+        offset_from_center = 10  
 
         # Dessiner le toit triangulaire en arrière-plan
         triangle_height = 60  # Hauteur du triangle
@@ -425,7 +426,7 @@ class ElementBuilder:
             fill="#8B4513", outline="black"
         )
 
-        # Ajouter une poignée circulaire
+        #poignée circulaire
         handle_radius = 2
         handle_x = door_top_left_x + door_width / 3
         handle_y = (door_top_left_y + door_bottom_right_y) / 2
@@ -435,7 +436,7 @@ class ElementBuilder:
             fill="black"
         )
 
-        # Ajouter des charnières
+        #charnières
         hinge_width = 7
         hinge_height = 2
         self.canvas.create_rectangle(
