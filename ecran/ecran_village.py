@@ -4,31 +4,8 @@ import random
 from PIL import Image, ImageTk
 from tkinter import Label
 from tkinter.ttk import Style
+from element.tooltip import Tooltip
 
-class Tooltip:
-    """Classe pour afficher une info-bulle au survol d'un widget."""
-    def __init__(self, widget, text):
-        self.widget = widget
-        self.text = text
-        self.tooltip = None
-        self.widget.bind("<Enter>", self.show_tooltip)
-        self.widget.bind("<Leave>", self.hide_tooltip)
-
-    def show_tooltip(self, event):
-        if not self.tooltip:
-            x, y, _, _ = self.widget.bbox("insert")
-            x += self.widget.winfo_rootx() + 25
-            y += self.widget.winfo_rooty() + 25
-            self.tooltip = tk.Toplevel(self.widget)
-            self.tooltip.wm_overrideredirect(True)
-            self.tooltip.wm_geometry(f"+{x}+{y}")
-            label = Label(self.tooltip, text=self.text, bg="lightyellow", fg="black", relief="solid", borderwidth=1, font=("Arial", 10))
-            label.pack()
-
-    def hide_tooltip(self, event):
-        if self.tooltip:
-            self.tooltip.destroy()
-            self.tooltip = None
 
 class Village:
     def __init__(self, root, village_name="Village Médiéval", emplacements=None, on_close=None, gestionnaire_villages=None):
@@ -73,6 +50,7 @@ class Village:
             "eglise": self._creer_image("images/eglise.png", image_width, image_height, master=self.frame_principale),
             "vassal": self._creer_image("images/vassal.png", image_width, image_height, master=self.frame_principale),
             "guerre": self._creer_image("images/guerre.png", image_width, image_height, master=self.frame_principale)
+            #"soldats": self._creer_image("images/acheter_soldats.png", image_width, image_height, master=self.frame_principale)
         }
         # Cadre en haut pour les informations
         self.frame_haut = tk.Frame(self.frame_principale, bg="#43a7c8", height=50)
@@ -132,6 +110,7 @@ class Village:
             ("vassal", "vassal", self.action_vassaliser),
             ("Prélèvement d'impôt", "imposer", self.action_imposer),
             ("Déclarer la guerre", "guerre", self.action_guerre)
+            #("Acheter des soldats", "soldats", self.acheter_soldats)
         ]
 
         for text, icon_key, command in actions:
@@ -148,7 +127,8 @@ class Village:
     def action_immigration(self):
         """Action pour l'immigration."""
         print("Action: Immigration")
-
+    def acheter_soldats(self):
+        print("Action: Acheter soldats")
     def action_construire_eglise(self):
         """Permet à l'utilisateur de choisir un emplacement pour l'église."""
         if "church" in self.emplacements and self.emplacements["church"] is None:
@@ -203,23 +183,36 @@ class Village:
         if hasattr(self, 'canvas_notification'):
             self.canvas.delete(self.canvas_notification)
             del self.canvas_notification
+    def dessiner_personnage_canvas(self, canvas, personnage):
+        """Dessine un personnage dans un petit canvas."""
+        x, y = 10, 10
+        # Tête
+        canvas.create_oval(x, y, x + 10, y + 10, fill="tan", outline="black")
+        # Corps
+        canvas.create_rectangle(x - 2, y + 10, x + 12, y + 25, fill=personnage.couleur_vetement, outline="black")
+        # Bras
+        canvas.create_rectangle(x - 5, y + 12, x, y + 20, fill="tan", outline="black")
+        canvas.create_rectangle(x + 10, y + 12, x + 15, y + 20, fill="tan", outline="black")
+        # Jambes
+        canvas.create_rectangle(x + 1, y + 25, x + 4, y + 35, fill="brown", outline="black")
+        canvas.create_rectangle(x + 6, y + 25, x + 9, y + 35, fill="brown", outline="black")
     def ouvrir_infos_personnes(self):
         """Ouvre une fenêtre pop-up pour afficher les informations des personnes avec un design amélioré."""
 
         # Créer une nouvelle fenêtre
         popup = tk.Toplevel(self.root)
         popup.title("Informations des Personnes")
-        popup.geometry("230x500")
-        popup.config(bg="white")
-
+        popup.geometry("260x500")
+        popup.config(bg="#43a7c8")
+        popup.resizable(width=False, height=False)
         # Ajouter un cadre principal pour contenir le Canvas et la barre de défilement
         frame_principal = tk.Frame(popup, bg="white")
         frame_principal.pack(fill="both", expand=True)
 
         # Ajouter un Canvas et une barre de défilement verticale
-        canvas = tk.Canvas(frame_principal, bg="white", highlightthickness=0)
+        canvas = tk.Canvas(frame_principal, bg="lightblue", highlightthickness=0)
         scrollbar = tk.Scrollbar(frame_principal, orient="vertical", command=canvas.yview)
-        scrollable_frame = tk.Frame(canvas, bg="white")
+        scrollable_frame = tk.Frame(canvas, bg="#43a7c8")
 
         # Configurer la région défilable
         canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
@@ -245,16 +238,25 @@ class Village:
 
             for personne in personnes:
                 # Créer une carte pour chaque personne
-                card = tk.Frame(scrollable_frame, bg="#f0f8ff", relief="raised", borderwidth=2)
+                card = tk.Frame(scrollable_frame, bg="lightblue", relief="raised", borderwidth=2)
                 card.pack(fill="x", padx=10, pady=5)
+                # Canvas pour dessiner le personnage
+                personnage_canvas = tk.Canvas(card, width=50, height=70, bg="lightblue", highlightthickness=0)
+                personnage_canvas.pack(side="right", padx=10)
 
+                # Dessiner le personnage
+                self.dessiner_personnage_canvas(personnage_canvas, personne)
+
+                # Informations sur la personne
+                info_frame = tk.Frame(card, bg="lightblue")
+                info_frame.pack(side="left", fill="x", expand=True, padx=10)
                 # Afficher les informations de la personne dans la carte
-                tk.Label(card, text=f"Nom: {personne.nom}", bg="#f0f8ff", font=("Arial", 12, "bold"), anchor="w").pack(fill="x", padx=5, pady=2)
-                tk.Label(card, text=f"Statut: {personne.statut}", bg="#f0f8ff", anchor="w").pack(fill="x", padx=5)
-                tk.Label(card, text=f"Âge: {personne.age}/{personne.esperance_vie}", bg="#f0f8ff", anchor="w").pack(fill="x", padx=5)
-                tk.Label(card, text=f"Ressources: {personne.ressources}", bg="#f0f8ff", anchor="w").pack(fill="x", padx=5)
-                tk.Label(card, text=f"Argent: {personne.argent}", bg="#f0f8ff", anchor="w").pack(fill="x", padx=5)
-                tk.Label(card, text=f"Humeur: {personne.humeur}", bg="#f0f8ff", anchor="w").pack(fill="x", padx=5)
+                tk.Label(card, text=f"Nom: {personne.nom}", bg="lightblue", font=("Arial", 12, "bold"), anchor="w").pack(fill="x", padx=5, pady=2)
+                tk.Label(card, text=f"Statut: {personne.statut}", bg="lightblue", anchor="w").pack(fill="x", padx=5)
+                tk.Label(card, text=f"Âge: {personne.age}/{personne.esperance_vie}", bg="lightblue", anchor="w").pack(fill="x", padx=5)
+                tk.Label(card, text=f"Ressources: {personne.ressources}", bg="lightblue", anchor="w").pack(fill="x", padx=5)
+                tk.Label(card, text=f"Argent: {personne.argent}", bg="lightblue", anchor="w").pack(fill="x", padx=5)
+                tk.Label(card, text=f"Humeur: {personne.humeur}", bg="lightblue", anchor="w").pack(fill="x", padx=5)
         else:
             tk.Label(
                 scrollable_frame,
@@ -307,29 +309,8 @@ class Village:
         except Exception as e:
             print(f"Erreur lors du chargement de l'image '{image_path}': {e}")
             return None
-    
-    def afficher_sol_rich(self,soldats, richesse):
-        """Affiche les moyennes et le nombre de personnes avec des icônes et des info-bulles."""
 
-        # Supprimer les widgets existants pour actualiser les informations
-        for widget in self.frame_haut.winfo_children():
-            widget.destroy()
-        soldat_label = tk.Label(self.frame_haut, image=self.image_soldats, bg="#43a7c8")
-        soldat_label.pack(side="right", padx=5)
-        Tooltip(soldat_label, text="soldats")  # Ajouter une info-bulle pour les ressources
-
-        soldat_valeur_label = tk.Label(self.frame_haut, text=soldats, bg="#43a7c8", fg="white")
-        soldat_valeur_label.pack(side="right")
-
-
-        richesse_label = tk.Label(self.frame_haut, image=self.image_richesse, bg="#43a7c8")
-        richesse_label.pack(side="right", padx=5)
-        Tooltip(richesse_label, text="richesse par les impôts")  # Ajouter une info-bulle pour les ressources
-
-        richesse_valeur_label = tk.Label(self.frame_haut, text=richesse, bg="#43a7c8", fg="white")
-        richesse_valeur_label.pack(side="right")
-
-    def afficher_moyennes(self, moyennes, total_personnes, details_personnes, nom_village, soldats, richesse):
+    def afficher_informations_village(self, moyennes, total_personnes, details_personnes, nom_village, soldats, richesse):
         """Affiche les moyennes et le nombre de personnes avec des icônes et des info-bulles."""
 
         # Supprimer les widgets existants pour actualiser les informations
@@ -341,7 +322,7 @@ class Village:
         personnes_label.pack(side="left", padx=5)
         Tooltip(personnes_label, text=details_personnes)  # Ajouter une info-bulle pour les personnes
 
-        personnes_count_label = tk.Label(self.frame_haut, text=total_personnes, bg="#43a7c8", fg="white")
+        personnes_count_label = tk.Label(self.frame_haut, text=total_personnes, bg="#43a7c8", fg="white", font=("Arial", 10,"bold"))
         personnes_count_label.pack(side="left")
 
         # Affichage des ressources moyennes
@@ -349,7 +330,7 @@ class Village:
         ressources_label.pack(side="left", padx=5)
         Tooltip(ressources_label, text="Ressources")  # Ajouter une info-bulle pour les ressources
 
-        ressources_value_label = tk.Label(self.frame_haut, text=f"{moyennes['ressources']:.2f}", bg="#43a7c8", fg="white")
+        ressources_value_label = tk.Label(self.frame_haut, text=f"{moyennes['ressources']:.2f}", bg="#43a7c8", fg="white", font=("Arial", 10,"bold"))
         ressources_value_label.pack(side="left")
 
         # Affichage de l'argent moyen
@@ -357,7 +338,7 @@ class Village:
         argent_label.pack(side="left", padx=5)
         Tooltip(argent_label, text="Argent")  # Ajouter une info-bulle pour l'argent
 
-        argent_value_label = tk.Label(self.frame_haut, text=f"{moyennes['argent']:.2f}", bg="#43a7c8", fg="white")
+        argent_value_label = tk.Label(self.frame_haut, text=f"{moyennes['argent']:.2f}", bg="#43a7c8", fg="white", font=("Arial", 10,"bold"))
         argent_value_label.pack(side="left")
 
         # Affichage de l'humeur moyenne
@@ -365,7 +346,7 @@ class Village:
         humeur_label.pack(side="left", padx=5)
         Tooltip(humeur_label, text="Humeur")  # Ajouter une info-bulle pour l'humeur
 
-        humeur_value_label = tk.Label(self.frame_haut, text=f"{moyennes['humeur']:.2f}", bg="#43a7c8", fg="white")
+        humeur_value_label = tk.Label(self.frame_haut, text=f"{moyennes['humeur']:.2f}", bg="#43a7c8", fg="white", font=("Arial", 10,"bold"))
         humeur_value_label.pack(side="left")
 
 
@@ -377,12 +358,12 @@ class Village:
         Tooltip(soldat_label, text="soldats")  # Ajouter une info-bulle pour les ressources
 
         
-        richesse_valeur_label = tk.Label(self.frame_haut, text=richesse, bg="#43a7c8", fg="white", font=("Arial", 10))
+        richesse_valeur_label = tk.Label(self.frame_haut, text=richesse, bg="#43a7c8", fg="white", font=("Arial", 10,"bold"))
         richesse_valeur_label.pack(side="right")
 
         richesse_label = tk.Label(self.frame_haut, image=self.image_richesse, bg="#43a7c8")
         richesse_label.pack(side="right", padx=5)
-        Tooltip(richesse_label, text="richesse par les impôts")  # Ajouter une info-bulle pour les ressources
+        Tooltip(richesse_label, text="Richesse (impôts)")  # Ajouter une info-bulle pour les ressources
 
         
 

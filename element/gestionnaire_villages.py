@@ -7,6 +7,8 @@ class GestionnaireVillages:
         self.personnages = {}  # Associe des personnages à chaque village {id: [personnages]}
         self.emplacements = {}  # Associe des emplacements à chaque village {id: emplacements}
         self.noms_villages = {}
+        self.soldats = 0
+        self.richesse = 5000
         self.NOMS_VILLAGES = [  # Liste des noms prédéfinis pour les villages
             "Brumedor", "Rochedor", "Boisclair", "Valombre",
             "Écuval", "Lunargent", "Bourvigne", "Montclair"
@@ -47,15 +49,14 @@ class GestionnaireVillages:
             self.restaurer_personnages(village.canvas, self.personnages[village_id])
             
         self.villages[village_id] = village
-        soldats = 100
-        richesse = 5000
+        
         # Calculer les moyennes et les afficher dans le village
         moyennes = self.calculer_moyennes_village(village_id)
         total_personnes = len(self.personnages[village_id]) if village_id in self.personnages else 0
         details_personnes = self.obtenir_details_personnages(village_id)
 
         # Affiche les moyennes et les informations des personnages
-        village.afficher_moyennes(moyennes, total_personnes, details_personnes, nom_village, soldats, richesse)
+        village.afficher_informations_village(moyennes, total_personnes, details_personnes, nom_village, self.soldats, self.richesse)
         
         
         return village

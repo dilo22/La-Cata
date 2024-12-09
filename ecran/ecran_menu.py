@@ -48,10 +48,13 @@ class EcranMenu(Ecran):
         self.logo_label.pack(fill="both", expand=True, anchor="center", padx=5)
 
     def ouvrir_jeu(self):
+        if hasattr(self, "fenetre_menu") and self.fenetre_menu:
+            self.graphique.fermer_fenetre(self.fenetre_menu)
         self.gestionnaire_etat_ecran.set_etat(EcranEtat.JEU)
         self.gestionnaire_etat_ecran.afficher_etat()
 
     def ouvrir_regle(self):
+      
         self.gestionnaire_etat_ecran.set_etat(EcranEtat.REGLE_JEU)
         self.gestionnaire_etat_ecran.afficher_etat()
 
