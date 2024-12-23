@@ -39,7 +39,8 @@ class GestionnaireVillages:
         village_name=nom_village,
         emplacements=emplacements,
         on_close=on_close,
-        gestionnaire_villages=self
+        gestionnaire_villages=self,
+        id_village=village_id
         )
 
         # Ajouter des personnages au village
@@ -111,7 +112,6 @@ class GestionnaireVillages:
             paysan = Paysan(canvas, nom=f"Paysan {i}")
             roturier = Roturier(canvas, nom=f"Roturier {i}")
             artisan = Artisan(canvas, nom=f"Artisan {i}")
-            #ecclesiastique = Ecclesiastique(canvas, nom=f"Ecclésiastique {i}")
             personnages.extend([paysan, roturier, artisan])
 
         # Positionner les personnages aléatoirement sur le canvas

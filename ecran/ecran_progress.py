@@ -1,17 +1,21 @@
 from librairie.graphique.graphique_interface import GraphiqueInterface
 from ecran.ecran import Ecran
 import tkinter as tk
+from enums.ecran_etat_enum import EcranEtat
 from PIL import Image, ImageTk
+from ecran.gestionnaire_etat_ecran import GestionnaireEtatEcran
+
 
 class EcranProgress(Ecran):
-    def __init__(self, graphique: GraphiqueInterface, callback_fin_progression):
+    def __init__(self, graphique: GraphiqueInterface, view_manager_etat: GestionnaireEtatEcran):
         """
         Initialise la classe EcranProgress.
         
         """
         super().__init__()
+        self.gestionnaire_etat_ecran = view_manager_etat
         self.graphique = graphique
-        self.callback_fin_progression = callback_fin_progression  # Appelé lorsque la progression est terminée
+        #self.callback_fin_progression = callback_fin_progression  # Appelé lorsque la progression est terminée
         self.fenetre_progress = None
         self.progress_bar = None
         self.label = None
@@ -63,8 +67,9 @@ class EcranProgress(Ecran):
         """Ferme la fenêtre de progression si la barre est terminée et affiche le jeu."""
         if self.progress_completed:
             self.graphique.fermer_fenetre(self.fenetre_progress)
-            self.callback_fin_progression()  # Appeler la fonction de rappel pour lancer EcranJeu
-
+            #self.callback_fin_progression()  # Appeler la fonction de rappel pour lancer EcranJeu
+            self.gestionnaire_etat_ecran.set_etat(EcranEtat.JEU)
+            self.gestionnaire_etat_ecran.afficher_etat()
 
     def afficher(self):
         self.graphique.ouvrir_fenetre(self.fenetre_progress)

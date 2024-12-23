@@ -50,7 +50,7 @@ class EcranMenu(Ecran):
     def ouvrir_jeu(self):
         if hasattr(self, "fenetre_menu") and self.fenetre_menu:
             self.graphique.fermer_fenetre(self.fenetre_menu)
-        self.gestionnaire_etat_ecran.set_etat(EcranEtat.JEU)
+        self.gestionnaire_etat_ecran.set_etat(EcranEtat.PROGRESS)
         self.gestionnaire_etat_ecran.afficher_etat()
 
     def ouvrir_regle(self):

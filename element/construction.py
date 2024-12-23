@@ -3,6 +3,7 @@ import math
 class ElementBuilder:
     def __init__(self, canvas):
         self.canvas = canvas
+        self.river_polygon = []
 
     def create_field(self):
         tile_size = 50
@@ -11,10 +12,6 @@ class ElementBuilder:
                 x = col * tile_size
                 y = row * tile_size
                 self.canvas.create_rectangle(x, y, x + tile_size, y + tile_size, fill="lightgreen", outline="")
-    
-    def create_tent_village(self, x, y):
-        self.canvas.create_rectangle(x + 5, y + 15, x + 35, y + 35, fill="tan", outline="black")
-        self.canvas.create_polygon(x, y + 15, x + 20, y - 10, x + 40, y + 15, fill="peru", outline="black")
 
     def create_castle_village(self, x, y, accessible=True, fill="gray"):
         base = self.canvas.create_rectangle(x, y, x + 60, y + 45, fill="gray", outline="black")
@@ -26,17 +23,65 @@ class ElementBuilder:
         flag = self.canvas.create_polygon(x + 30, y - 30, x + 45, y - 22, x + 30, y - 15, fill="red", outline="black")
         return base
 
-    def create_sine_wave_river(self, start_x, start_y, river_width, amplitude, frequency, orientation="horizontal"):
+    def generate_river_polygon(self, start_x, start_y, river_width, amplitude, frequency, orientation):
+        """Génère les points d'un polygone pour représenter la rivière."""
         river_path = []
+
         if orientation == "horizontal":
             for x in range(start_x, 1400, 5):
                 y = start_y + amplitude * math.sin(frequency * x)
-                river_path.extend([x, y])
+                river_path.append((x, y))
+            
+            # Génération du polygone en tenant compte de la largeur
+            for x in range(start_x, 1400, 5):
+                y = start_y + amplitude * math.sin(frequency * x) + river_width
+                river_path.append((x, y))
         else:
             for y in range(start_y, 750, 10):
                 x = start_x + amplitude * math.sin(frequency * y)
-                river_path.extend([x, y])
-        self.canvas.create_line(river_path, fill="deepskyblue", width=river_width, smooth=True)
+                river_path.append((x, y))
+            
+            # Génération du polygone en tenant compte de la largeur
+            for y in range(start_y, 750, 10):
+                x = start_x + amplitude * math.sin(frequency * y) + river_width
+                river_path.append((x, y))
+
+        # Fermez le polygone
+        river_path.append(river_path[0])
+
+        # Stockez le polygone dans l'attribut
+        self.river_polygon = river_path
+        return river_path
+    #def create_sine_wave_river(self, start_x, start_y, river_width, amplitude, frequency, orientation="horizontal"):
+    def create_sine_wave_river(self, start_x, start_y, river_width, amplitude, frequency, orientation):
+        """Crée une rivière sinusoïdale avec une largeur définie."""
+        river_path_top = []
+        river_path_bottom = []
+
+        if orientation == "horizontal":
+            for x in range(start_x, 1400, 5):
+                y = start_y + amplitude * math.sin(frequency * x)
+                #print("horizontal -> x= ",x,"y= ",y,"largeur x = ",x+river_width,"largeur y = ",y+river_width)
+                river_path_top.append((x, y - river_width // 2))
+                river_path_bottom.append((x, y + river_width // 2))
+        else:
+            for y in range(start_y, 750, 10):
+                x = start_x + amplitude * math.sin(frequency * y)
+                #print("vertical -> x= ",x,"y= ",y,"largeur x = ",x+river_width,"largeur y = ",y+river_width)
+                river_path_top.append((x - river_width // 2, y))
+                river_path_bottom.append((x + river_width // 2, y))
+
+        # Construire un polygone fermé pour la rivière
+        river_polygon = river_path_top + river_path_bottom[::-1]
+
+        # Dessiner le polygone de la rivière
+        self.canvas.create_polygon(river_polygon, fill="deepskyblue", outline="")
+        
+        # Stocker les coordonnées du polygone pour les tests de collision
+        self.river_polygon = river_polygon
+
+
+
 
     def add_multiple_trees(self, positions):
         for x, y in positions:
@@ -50,7 +95,7 @@ class ElementBuilder:
         foliage_size = 30
         self.canvas.create_rectangle(x + 8, y + 20, x + 18, y + 40, fill="saddlebrown", outline="")
         self.canvas.create_oval(x - foliage_size // 2 + 13, y - foliage_size + 20,
-                                x + foliage_size // 2 + 13, y + 20, fill="green", outline="")
+                        x + foliage_size // 2 + 13, y + 20, fill="green", outline="")
 
     def create_mountains(self, x, y, size=40):
         self.canvas.create_polygon(x, y + size, x + size, y, x + 2 * size, y + size, fill="saddlebrown", outline="black")
@@ -507,3 +552,69 @@ class ElementBuilder:
         for i in range(4):
             angle = initial_angle + i * math.pi / 2  # Ajouter 90 degrés pour chaque aile
             dessiner_aile_detaillée(angle)
+
+
+
+    def get_element_size(self, element_type):
+
+        """Retourne la taille (largeur, hauteur) de l'élément en fonction de son type."""
+        if element_type == "tree":
+            foliage_size = 30
+            trunk_width = 10
+            trunk_height = 20
+            width = foliage_size
+            height = foliage_size + trunk_height
+            return (width, height)
+
+        elif element_type == "village":
+            castle_width = 60
+            castle_height = 60
+            return (castle_width, castle_height)
+
+        elif element_type == "mountain":
+            mountain_base = 40
+            mountain_height = 40
+            return (mountain_base, mountain_height)
+
+        # Ajouter d'autres éléments ici si nécessaire
+        else:
+            return None
+        bounding_box
+    def get_element_bounding_box(self, x, y, element_type):
+        """
+        Retourne les limites exactes (bounding box) d'un élément à partir de sa position (x, y).
+        Cette méthode calcule la zone occupée par l'élément pour permettre des vérifications (par exemple, collisions).
+        """
+        if element_type == "tree":
+            # Taille définie dans la création des arbres
+            foliage_size = 30  # Taille du feuillage
+            trunk_width = 10   # Largeur du tronc
+            trunk_height = 20  # Hauteur du tronc
+
+            element_left = x - foliage_size // 2 + 13
+            element_top = y - foliage_size + 20
+            element_right = x + foliage_size // 2 + 13
+            element_bottom = y + trunk_height + foliage_size - 10  # Feuillage + tronc
+            return (element_left, element_top, element_right, element_bottom)
+
+        elif element_type == "village":
+            # Dimensions du village tirées de create_castle_village
+            element_left = x - 8  # Tour gauche
+            element_top = y - 30  # Haut du drapeau
+            element_right = x + 68  # Tour droite
+            element_bottom = y + 45  # Bas de la base
+            return (element_left, element_top, element_right, element_bottom)
+
+        elif element_type == "mountain":
+            # Taille dynamique de la montagne (par défaut 40)
+            size = 40  # La base est définie comme 2 * size
+            element_left = x  # Base gauche
+            element_top = y  # Sommet
+            element_right = x + 2 * size  # Base droite
+            element_bottom = y + size  # Bas
+            return (element_left, element_top, element_right, element_bottom)
+
+        else:
+            print(f"Erreur : type d'élément inconnu '{element_type}'.")
+            return None
+

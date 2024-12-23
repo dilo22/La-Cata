@@ -5,16 +5,18 @@ from PIL import Image, ImageTk
 from tkinter import Label
 from tkinter.ttk import Style
 from element.tooltip import Tooltip
+from element.personne import Ecclesiastique
 
 
 class Village:
-    def __init__(self, root, village_name="Village Médiéval", emplacements=None, on_close=None, gestionnaire_villages=None):
+    def __init__(self, root, village_name="Village Médiéval", emplacements=None, on_close=None, gestionnaire_villages=None,  id_village=None):
         self.window = tk.Toplevel(root)
         self.root = root
         self.gestionnaire_villages = gestionnaire_villages 
         self.window.title(f"Gestion de {village_name}")
         self.window.geometry("1450x750")
         self.window.config(bg="wheat")
+        self.id_village = id_village
         self.on_close = on_close  # Callback pour signaler la fermeture
         self.emplacements = emplacements  # Emplacements sauvegardés ou générés
         self.image_ressources = None
@@ -23,6 +25,7 @@ class Village:
         self.image_personnes = None
         self.image_action_icons = {}  # Dictionnaire pour stocker les icônes des actions
         self.window.title(village_name)
+        self.soldat_images = {} 
         
         # Gérer la fermeture de la fenêtre
         self.window.protocol("WM_DELETE_WINDOW", self.fermer_village)
@@ -98,6 +101,7 @@ class Village:
 
         # Boutons dans le menu
         tk.Button(menu_window, text="Afficher Infos Personnes", bg="lightblue",command=self.ouvrir_infos_personnes, width=20, height=2).pack(pady=10)
+        tk.Button(menu_window, text="Afficher Infos Soldats", bg="lightblue",command=self.ouvrir_infos_soldats, width=20, height=2).pack(pady=10)
         tk.Button(menu_window, text="Sauvegarder la partie", bg="lightblue",command=self.sauvgarder, width=20, height=2).pack(pady=10)
         tk.Button(menu_window, text="Retourner au Fief", bg="lightblue",command=self.fermer_village, width=20, height=2).pack(pady=10)
     def sauvgarder(self):
@@ -129,19 +133,38 @@ class Village:
         print("Action: Immigration")
     def acheter_soldats(self):
         print("Action: Acheter soldats")
-    def action_construire_eglise(self):
+    def action_construire_eglise(self): 
         """Permet à l'utilisateur de choisir un emplacement pour l'église."""
-        if "church" in self.emplacements and self.emplacements["church"] is None:
-            self.afficher_notification("Cliquez sur le canvas pour placer l'église.")
+        if "church" in self.emplacements and self.emplacements["church"] is not None:
+            self.afficher_notification("Vous ne pouvez construire qu'une seule église.")
+            return
+
+        self.afficher_notification("Cliquez sur le canvas pour placer l'église.")
 
         def on_canvas_click(event):
             if "church" in self.emplacements and self.emplacements["church"] is not None:
                 self.afficher_notification("Vous ne pouvez construire qu'une seule église.")
                 return
+
             x, y = event.x, event.y
             self.builder.create_church(x, y)  # Place l'église à l'emplacement cliqué
             self.sauvegarder_batiment("church", x, y)
             self.afficher_notification(f"Église construite à ({x}, {y})")
+
+            # Ajouter un Ecclésiastique au village
+            nouvel_ecclesiastique = Ecclesiastique(
+                self.canvas,
+                nom="Père Jean"  # Exemple de nom, à générer dynamiquement si besoin
+            )
+            nouvel_ecclesiastique.dessiner(x + 80, y + 100)  # Dessiner à côté de l'église
+            self.gestionnaire_villages.personnages[self.id_village].append(nouvel_ecclesiastique)
+            # Mettre à jour les informations affichées
+            moyennes = self.gestionnaire_villages.calculer_moyennes_village(self.id_village)
+            total_personnes = len(self.gestionnaire_villages.personnages[self.id_village])
+            details_personnes = self.gestionnaire_villages.obtenir_details_personnages(self.id_village)
+
+            self.afficher_informations_village(moyennes, total_personnes, details_personnes, self.window.title(), self.gestionnaire_villages.soldats, self.gestionnaire_villages.richesse)
+            self.afficher_notification("Un nouvel Ecclésiastique a rejoint le village !")
             self.canvas.unbind("<Button-1>")  # Désactiver le mode construction
 
         self.canvas.bind("<Button-1>", on_canvas_click)
@@ -196,6 +219,91 @@ class Village:
         # Jambes
         canvas.create_rectangle(x + 1, y + 25, x + 4, y + 35, fill="brown", outline="black")
         canvas.create_rectangle(x + 6, y + 25, x + 9, y + 35, fill="brown", outline="black")
+
+    def ouvrir_infos_soldats(self):
+        """Ouvre une fenêtre pop-up pour afficher les informations des soldats."""
+        from ecran.ecran_jeu import soldats_possedes
+
+        # Créer une nouvelle fenêtre
+        popup = tk.Toplevel(self.root)
+        popup.title("Informations des Soldats")
+        popup.geometry("260x275")
+        popup.config(bg="#43a7c8")
+        popup.resizable(width=False, height=False)
+
+        # Ajouter un cadre principal pour contenir le Canvas et la barre de défilement
+        frame_principal = tk.Frame(popup, bg="white")
+        frame_principal.pack(fill="both", expand=True)
+
+        # Ajouter un Canvas et une barre de défilement verticale
+        canvas = tk.Canvas(frame_principal, bg="lightblue", highlightthickness=0)
+        scrollbar = tk.Scrollbar(frame_principal, orient="vertical", command=canvas.yview)
+        scrollable_frame = tk.Frame(canvas, bg="#43a7c8")
+
+        # Configurer la région défilable
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+
+        # Placement du canvas et de la scrollbar
+        canvas.grid(row=0, column=0, sticky="nsew")
+        scrollbar.grid(row=0, column=1, sticky="ns")
+
+        # Configurer le redimensionnement
+        frame_principal.grid_rowconfigure(0, weight=1)
+        frame_principal.grid_columnconfigure(0, weight=1)
+
+        # Lier le défilement avec la molette
+        def on_mouse_wheel(event):
+            canvas.yview_scroll(-1 * (event.delta // 120), "units")
+
+        popup.bind("<MouseWheel>", on_mouse_wheel)
+        canvas.bind("<MouseWheel>", on_mouse_wheel)
+
+        # Définir les soldats et leurs informations
+        soldats = [
+            {"nom": "Écuyer", "image": "images/Écuyer.png"},
+            {"nom": "Piquier", "image": "images/Piquier.png"},
+            {"nom": "Chevalier", "image": "images/Chevalier.png"},
+            {"nom": "Halberdier", "image": "images/Halberdier.png"},
+        ]
+
+        # Variables pour suivre les quantités
+        quantite_vars = {soldat["nom"]: tk.StringVar(value=str(soldats_possedes.get(soldat["nom"], 0))) for soldat in soldats}
+
+        # Méthode pour ajouter les informations d'un soldat
+        def ajouter_soldat(nom, image_path):
+            """Ajoute les informations d'un soldat dans le cadre défilant."""
+            frame_soldat = tk.Frame(scrollable_frame, bg="lightblue", relief="raised", borderwidth=2)
+            frame_soldat.pack(fill="x", padx=10, pady=5)
+
+            # Charger l'image
+            image = Image.open(image_path)
+            image = image.resize((50, 50), Image.Resampling.LANCZOS)
+            photo = ImageTk.PhotoImage(image, master=frame_soldat)
+
+            label_image = tk.Label(frame_soldat, image=photo, bg="lightblue")
+            label_image.image = photo
+            label_image.pack(side="left", padx=10)
+
+            # Ajouter le nom et la quantité
+            label_nom = tk.Label(frame_soldat, text=nom, bg="lightblue", font=("Arial", 12, "bold"))
+            label_nom.pack(side="left", padx=10)
+
+            label_quantite = tk.Label(frame_soldat, textvariable=quantite_vars[nom], bg="lightblue", font=("Arial", 10))
+            label_quantite.pack(side="right", padx=10)
+
+        # Charger les informations des soldats
+        for soldat in soldats:
+            nom = soldat["nom"]
+            image_path = soldat["image"]
+            ajouter_soldat(nom, image_path)
+
+        # Mettre à jour la région défilable
+        scrollable_frame.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+    
+
+
+
     def ouvrir_infos_personnes(self):
         """Ouvre une fenêtre pop-up pour afficher les informations des personnes avec un design amélioré."""
 
@@ -285,8 +393,8 @@ class Village:
             x, y = self.emplacements["church"]
             self.builder.create_church(x, y)
         # Maisons autour du puits pour une disposition harmonieuse
-        self.builder.create_detailed_house(500, 100)  # Maison en bas du puits
-        self.builder.create_detailed_house(610, 100)  # Maison en haut du puits
+        self.builder.create_detailed_house(500, 100)  
+        self.builder.create_detailed_house(610, 100)  
 
         # Moulin en haut à gauche pour une meilleure visibilité
         self.builder.create_mill(125, 350)

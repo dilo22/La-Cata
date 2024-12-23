@@ -1,6 +1,7 @@
 import tkinter as tk
 from ecran.gestionnaire_etat_ecran import GestionnaireEtatEcran
 from librairie.graphique.graphique_interface import GraphiqueInterface
+from enums.ecran_etat_enum import EcranEtat
 from ecran.ecran import Ecran
 from element.fief import Fief
 from ecran.ecran_village import Village
@@ -8,12 +9,18 @@ from element.gestionnaire_villages import GestionnaireVillages
 from PIL import Image, ImageTk
 from element.tooltip import Tooltip
 from tkinter import messagebox
+from element.noble import Noble
+import random
+import time
+
+
+soldats_possedes = {}
 
 class EcranJeu(Ecran):
     def __init__(self, graphique: GraphiqueInterface, view_manager_etat: GestionnaireEtatEcran):
         super().__init__()
         self.graphique = graphique
-        self.view_manager_etat = view_manager_etat
+        self.gestionnaire_etat_ecran = view_manager_etat
         self.fenetre_jeu = None
         self.canvas = None
         self.fief = None
@@ -22,6 +29,8 @@ class EcranJeu(Ecran):
         self.image_action = None
         self.image_soldats = None
         self.image_richesse = None
+        self.joueurs = []  # Nobles humains et bots
+        self.tour_actuel = 0
 
     def initialiser_interface(self):
         self.fenetre_jeu = self.graphique.creer_fenetre("La Cata", 1400, 750, "images/icone.ico")
@@ -37,6 +46,8 @@ class EcranJeu(Ecran):
         self.image_soldats = self.graphique._creer_image(image_soldats_path, image_width, image_height, master=self.fenetre_jeu)
         self.image_richesse = self.graphique._creer_image(image_richesse_path, image_width, image_height, master=self.fenetre_jeu)
 
+        # Ajouter le menu
+        self.ajouter_menu()
         # Créer la structure de la fenêtre
         frame_principale = self.graphique.creer_frame(self.fenetre_jeu, bg="green", width=1370, height=750)
         frame_principale.pack(fill="both", expand=True)
@@ -72,7 +83,8 @@ class EcranJeu(Ecran):
 
         # Instance du fief
         self.fief = Fief(self.canvas, on_village_click=self.ouvrir_village)
-
+        bouton_menu = tk.Button(frame_centre, text="Menu", command=self.ouvrir_menu, bg="green", fg="white", font=("Arial", 12, "bold"))
+        bouton_menu.place(relx=0.99, rely=0.94, anchor="ne")
         # Section des actions (agrandi pour mieux gérer l'image)
         frame_bas = self.graphique.creer_frame(frame_principale, bg="green", height=150)  # Augmenté de 100 à 150
         frame_bas.pack(side="bottom", fill="x")
@@ -83,6 +95,112 @@ class EcranJeu(Ecran):
         self.notification_label = tk.Label(self.fenetre_jeu, text="", bg="#FFD700", fg="black", font=("Arial", 10), wraplength=300)
         self.notification_label.place(x=10, y=10)  # Positionnez le label en haut à gauche
         self.notification_label.lower()  # Cachez-le au départ
+        #bouton_menu = tk.Button(frame_principale, text="Menu", command=self.ouvrir_menu, bg="#43a7c8", fg="white", font=("Arial", 12, "bold"))
+    
+    
+
+    
+    def ouvrir_fenetre_achat_soldats(self):
+        """Ouvre une fenêtre pour acheter des soldats."""
+        soldats = [
+            {"nom": "Écuyer", "image": "images/Écuyer.png", "prix": 50},
+            {"nom": "Piquier", "image": "images/Piquier.png", "prix": 80},
+            {"nom": "Chevalier", "image": "images/Chevalier.png", "prix": 100},
+            {"nom": "Halberdier", "image": "images/Halberdier.png", "prix": 120},
+        ]
+        quantites = {soldat["nom"]: 0 for soldat in soldats}
+        quantite_vars = {soldat["nom"]: tk.StringVar(value="0") for soldat in soldats}
+
+        def mettre_a_jour_total():
+            """Met à jour le total affiché."""
+            total = sum(soldat["prix"] * quantites[soldat["nom"]] for soldat in soldats)
+            #print(f"Total mis à jour : {total}")
+            total_label.config(text=f"Total: {total} or")
+
+        def ajouter_soldat(nom):
+            """Augmente la quantité d'un type de soldat."""
+            quantites[nom] += 1
+            quantite_vars[nom].set(str(quantites[nom]))
+            #print(f"Ajouté {nom}, nouvelle quantité : {quantites[nom]}")
+            mettre_a_jour_total()
+
+        def enlever_soldat(nom):
+            """Diminue la quantité d'un type de soldat."""
+            if quantites[nom] > 0:
+                quantites[nom] -= 1
+                quantite_vars[nom].set(str(quantites[nom]))
+                #print(f"Enlevé {nom}, nouvelle quantité : {quantites[nom]}")
+                mettre_a_jour_total()
+
+        def confirmer_achat():
+            """Confirme et effectue l'achat des soldats."""
+            global soldats_possedes
+
+            total = sum(soldat["prix"] * quantites[soldat["nom"]] for soldat in soldats)
+            #print(f"Total à confirmer : {total}")
+
+            if total > self.gestionnaire_villages.richesse:
+                messagebox.showerror("Erreur", "Fonds insuffisants pour cet achat !")
+                return
+
+            confirmation = messagebox.askyesno("Confirmation", "Voulez-vous acheter ces soldats ?")
+            if not confirmation:
+                return
+
+            self.gestionnaire_villages.richesse -= total
+            for nom, quantite in quantites.items():
+                if nom in soldats_possedes:
+                    soldats_possedes[nom] += quantite
+                else:
+                    soldats_possedes[nom] = quantite
+
+            self.gestionnaire_villages.soldats += sum(quantites.values())
+            messagebox.showinfo("Succès", "Soldats achetés avec succès !")
+            self.mettre_a_jour_richesse_et_soldats()
+            fenetre_achat.destroy()
+
+        # Fenêtre d'achat
+        fenetre_achat = tk.Toplevel(self.fenetre_jeu)
+        fenetre_achat.title("Acheter Soldats")
+        fenetre_achat.geometry("400x600")
+        fenetre_achat.config(bg="lightgreen")
+
+        for soldat in soldats:
+            frame_soldat = tk.Frame(fenetre_achat, bg="lightgreen")
+            frame_soldat.pack(fill="x", pady=10)
+
+            try:
+                image = Image.open(soldat["image"]).resize((50, 50), Image.Resampling.LANCZOS)
+                photo = ImageTk.PhotoImage(image, master=frame_soldat)
+            except Exception as e:
+                #print(f"Erreur lors du chargement de l'image {soldat['image']}: {e}")
+                photo = None
+
+            label_image = tk.Label(frame_soldat, image=photo, bg="lightgreen")
+            label_image.image = photo  # Empêche le garbage collection
+            label_image.pack(side="left", padx=10)
+
+            label_nom = tk.Label(frame_soldat, text=soldat["nom"], bg="lightgreen", font=("Arial", 12))
+            label_nom.pack(side="left", padx=10)
+
+            bouton_plus = tk.Button(frame_soldat, text="+", command=lambda nom=soldat["nom"]: ajouter_soldat(nom))
+            bouton_plus.pack(side="right", padx=5)
+
+            label_quantite = tk.Label(frame_soldat, textvariable=quantite_vars[soldat["nom"]], bg="lightgreen", font=("Arial", 12))
+            label_quantite.pack(side="right", padx=5)
+
+            bouton_moins = tk.Button(frame_soldat, text="-", command=lambda nom=soldat["nom"]: enlever_soldat(nom))
+            bouton_moins.pack(side="right", padx=5)
+
+            label_prix = tk.Label(frame_soldat, text=f"Prix: {soldat['prix']} or", bg="lightgreen", font=("Arial", 10))
+            label_prix.pack(side="right", padx=10)
+
+        total_label = tk.Label(fenetre_achat, text="Total: 0 or", bg="lightgreen", font=("Arial", 14))
+        total_label.pack(pady=10)
+
+        bouton_confirmer = tk.Button(fenetre_achat, text="Acheter", command=confirmer_achat)
+        bouton_confirmer.pack(pady=20)
+
 
     def afficher_notification(self, message, duree=3000):
         """Affiche un message temporaire à l'écran."""
@@ -91,7 +209,64 @@ class EcranJeu(Ecran):
         if hasattr(self.notification_label, "after_id"):
             self.fenetre_jeu.after_cancel(self.notification_label.after_id)
         self.notification_label.after_id = self.fenetre_jeu.after(duree, self.masquer_notification)
+    def ouvrir_menu(self):
+        """Ouvre une fenêtre de menu avec des options d'action."""
+        menu_window = tk.Toplevel(self.fenetre_jeu)
+        menu_window.title("Menu")
+        menu_window.geometry("400x400")
+        menu_window.config(bg="green")
 
+        tk.Label(menu_window, text="Options de Menu", bg="green", fg="black", font=("Arial", 14, "bold")).pack(pady=20)
+
+        # Boutons dans le menu
+        tk.Button(menu_window, text="Afficher Infos Personnes", bg="lightgreen",command=self.ouvrir_infos_personnes, width=20, height=2).pack(pady=10)
+        tk.Button(menu_window, text="Afficher Infos Soldats", bg="lightgreen",command=self.ouvrir_infos_soldats, width=20, height=2).pack(pady=10)
+        tk.Button(menu_window, text="Sauvegarder la partie", bg="lightgreen",command=self.sauvgarder, width=20, height=2).pack(pady=10)
+        tk.Button(menu_window, text="Retourner au Fief", bg="lightgreen",command=self.fermer_village, width=20, height=2).pack(pady=10)
+    def ouvrir_infos_personnes(self):
+            pass
+    def ouvrir_infos_soldats(self):
+            pass
+    def sauvgarder(self):
+            pass
+    def fermer_village(self):
+            pass
+    def ajouter_menu(self):
+        """Ajoute un menu à la fenêtre de jeu."""
+        menu_bar = tk.Menu(self.fenetre_jeu)
+
+        # Menu principal
+        menu_principal = tk.Menu(menu_bar, tearoff=0)
+        menu_principal.add_command(label="Règles du jeu", command=self.afficher_regles)
+        menu_principal.add_command(label="Paramètres", command=self.ouvrir_parametres)
+        menu_principal.add_command(label="Sauvegarder", command=self.sauvegarder_partie)
+        menu_principal.add_separator()
+        menu_principal.add_command(label="Quitter partie", command=self.quitter_partie)
+            
+        # Ajouter le menu principal à la barre de menus
+        menu_bar.add_cascade(label="Menu", menu=menu_principal)
+
+        # Ajouter la barre de menus à la fenêtre
+        self.fenetre_jeu.config(menu=menu_bar)    
+    def afficher_regles(self):
+        """Affiche les règles du jeu."""
+        self.gestionnaire_etat_ecran.set_etat(EcranEtat.REGLE_JEU)
+        self.gestionnaire_etat_ecran.afficher_etat()
+
+    def ouvrir_parametres(self):
+        """Ouvre la fenêtre des paramètres."""
+        self.gestionnaire_etat_ecran.set_etat(EcranEtat.PARAMETRES)
+        self.gestionnaire_etat_ecran.afficher_etat()
+
+    def sauvegarder_partie(self):
+        """Sauvegarde la partie."""
+        messagebox.showinfo("Sauvegarder", "La partie a été sauvegardée avec succès.")
+
+    def quitter_partie(self):
+        """Ferme la fenêtre du jeu."""
+        confirmation = messagebox.askyesno("Quitter", "Voulez-vous vraiment quitter la partie ?")
+        if confirmation:
+            self.fenetre_jeu.destroy()
     def masquer_notification(self):
         """Masque le label de notification et désactive le mode d'achat si actif."""
         if self.notification_label.winfo_exists():
@@ -114,7 +289,7 @@ class EcranJeu(Ecran):
         else:
             bouton_action_1 = tk.Button(parent_frame, text="Acheter soldats", command=self.ouvrir_fenetre_achat_soldats)
         bouton_action_1.pack(side="right", padx=10, pady=10)  # Ajout d'espace pour un meilleur affichage
-        Tooltip(bouton_action_1, "Achetez des soldats.")
+        Tooltip(bouton_action_1, "Acheter des soldats.")
 
     def creer_bouton_acheter_village(self, parent_frame):
         """Crée le bouton d'action dans la section inférieure."""
@@ -124,94 +299,9 @@ class EcranJeu(Ecran):
         else:
             bouton_action_1 = tk.Button(parent_frame, text="Ajouter un village", command=self.activer_mode_achat)
         bouton_action_1.pack(side="right", padx=10, pady=10)  # Ajout d'espace pour un meilleur affichage
-        Tooltip(bouton_action_1, "Achetez un nouveau village.")
+        Tooltip(bouton_action_1, "Acheter un nouveau village.")
 
-    def ouvrir_fenetre_achat_soldats(self):
-        """Ouvre une fenêtre pour acheter des soldats."""
-        soldats = [
-            {"nom": "Écuyer", "image": "images/Écuyer.png", "prix": 50},
-            {"nom": "Chevalier Piquier", "image": "images/Piquier.png", "prix": 80},
-            {"nom": "Chevalier Lancier", "image": "images/Chevalier.png", "prix": 100},
-            {"nom": "Chevalier Halberdier", "image": "images/Halberdier.png", "prix": 120},
-        ]
-        quantites = {soldat["nom"]: 0 for soldat in soldats}
-        quantite_vars = {soldat["nom"]: tk.StringVar(value="0") for soldat in soldats}
-
-        def mettre_a_jour_total():
-            total = sum(soldat["prix"] * quantites[soldat["nom"]] for soldat in soldats)
-            total_label.config(text=f"Total: {total} or")
-
-        def ajouter_soldat(nom):
-            quantites[nom] += 1
-            quantite_vars[nom].set(str(quantites[nom]))
-            mettre_a_jour_total()
-
-        def enlever_soldat(nom):
-            if quantites[nom] > 0:
-                quantites[nom] -= 1
-            quantite_vars[nom].set(str(quantites[nom]))
-            mettre_a_jour_total()
-
-        def confirmer_achat():
-            """Confirme et effectue l'achat des soldats."""
-            # Calculer le total
-            total = sum(soldat["prix"] * quantites[soldat["nom"]] for soldat in soldats)
-
-            # Vérifier si l'utilisateur a assez de richesse
-            if total > self.gestionnaire_villages.richesse:
-                messagebox.showerror("Erreur", "Fonds insuffisants pour cet achat !")
-                return
-
-            # Afficher une confirmation avant l'achat
-            confirmation = messagebox.askyesno("Confirmation", "Voulez-vous acheter ces soldats ?")
-            if not confirmation:
-                return  # Annuler l'achat si l'utilisateur clique sur "Non"
-
-            # Effectuer l'achat si confirmé
-            self.gestionnaire_villages.richesse -= total
-            self.gestionnaire_villages.soldats += sum(quantites.values())
-            messagebox.showinfo("Succès", "Soldats achetés avec succès !")
-            self.mettre_a_jour_richesse_et_soldats()
-            fenetre_achat.destroy()
-
-        fenetre_achat = tk.Toplevel(self.fenetre_jeu)
-        fenetre_achat.title("Acheter Soldats")
-        fenetre_achat.geometry("400x600")
-        fenetre_achat.config(bg="lightblue")
-
-        for soldat in soldats:
-            frame_soldat = tk.Frame(fenetre_achat, bg="lightblue")
-            frame_soldat.pack(fill="x", pady=10)
-
-            image = Image.open(soldat["image"])
-            image = image.resize((50, 50), Image.Resampling.LANCZOS)
-            photo = ImageTk.PhotoImage(image)
-
-            label_image = tk.Label(frame_soldat, image=photo, bg="lightblue")
-            label_image.image = photo
-            label_image.pack(side="left", padx=10)
-
-            label_nom = tk.Label(frame_soldat, text=soldat["nom"], bg="lightblue", font=("Arial", 12))
-            label_nom.pack(side="left", padx=10)
-
-            bouton_plus = tk.Button(frame_soldat, text="+", command=lambda nom=soldat["nom"]: ajouter_soldat(nom))
-            bouton_plus.pack(side="right", padx=5)
-
-            label_quantite = tk.Label(frame_soldat, textvariable=quantite_vars[soldat["nom"]], bg="lightblue")
-            label_quantite.pack(side="right", padx=5)
-
-            bouton_moins = tk.Button(frame_soldat, text="-", command=lambda nom=soldat["nom"]: enlever_soldat(nom))
-            bouton_moins.pack(side="right", padx=5)
-
-            label_prix = tk.Label(frame_soldat, text=f"Prix: {soldat['prix']} or", bg="lightblue")
-            label_prix.pack(side="right", padx=10)
-
-        total_label = tk.Label(fenetre_achat, text="Total: 0 or", bg="lightblue", font=("Arial", 14))
-        total_label.pack(pady=10)
-
-        bouton_confirmer = tk.Button(fenetre_achat, text="Acheter", command=confirmer_achat)
-        bouton_confirmer.pack(pady=20)
-
+    
     def activer_mode_achat(self):
         """Active le mode d'achat et attend un clic sur un village."""
         self.afficher_notification("Cliquez sur un village pour l'acheter.")
@@ -228,35 +318,6 @@ class EcranJeu(Ecran):
                     return
 
         self.canvas.bind("<Button-1>", on_village_click)
-
-    def ouvrir_village(self, village_index):
-        """Ouvre un village depuis le fief."""
-        # Conserver une référence au parent valide
-        parent_root = self.fenetre_jeu
-
-        # Fermer le fief avant d'ouvrir un village
-        if self.fenetre_jeu and self.fenetre_jeu.winfo_exists():
-            self.fenetre_jeu.withdraw()  # Cache la fenêtre au lieu de la détruire
-
-        if village_index not in self.gestionnaire_villages.villages:
-            # Si le village n'a pas encore été créé, utilisez le gestionnaire pour le créer
-            def village_ferme():
-                """Callback pour signaler que le village est fermé."""
-                self.gestionnaire_villages.fermer_village(village_index)
-                self.afficher_notification(f"Village {village_index + 1} est maintenant fermé.")
-                self.fenetre_jeu.deiconify()  # Réaffichez le fief lorsque le village est fermé
-
-            # Générer ou récupérer un nom unique pour le village
-            if village_index not in self.gestionnaire_villages.noms_villages:
-                self.gestionnaire_villages.noms_villages[village_index] = self.gestionnaire_villages.NOMS_VILLAGES[
-                    village_index % len(self.gestionnaire_villages.NOMS_VILLAGES)
-                ]
-            nom_village = self.gestionnaire_villages.noms_villages[village_index]
-
-            # Créer le village
-            self.gestionnaire_villages.creer_village(
-                village_index, parent_root, on_close=village_ferme
-            )
     def ouvrir_village(self, village_index):
         """Ouvre un village depuis le fief."""
         # Conserver une référence au parent valide
