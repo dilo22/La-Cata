@@ -8,4 +8,5 @@ class EcranEtat(Enum):
     PROGRESS = 4
     JEU = 5
     VILLAGE = 6
+    EVENEMENT = 7
 

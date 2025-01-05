@@ -3,13 +3,15 @@ from librairie.graphique.graphique_interface import GraphiqueInterface
 from enums.ecran_etat_enum import EcranEtat
 from ecran.ecran import Ecran
 from ecran.gestionnaire_etat_ecran import GestionnaireEtatEcran
+from element.gestionnaire_commentaires import GestionnaireCommentaire
+
 
 class EcranMenu(Ecran):
-    def __init__(self, graphic: GraphiqueInterface, view_manager_etat: GestionnaireEtatEcran):
+    def __init__(self, graphic: GraphiqueInterface, vue_manager_etat: GestionnaireEtatEcran):
         super().__init__()
         # Initialisation de la fenêtre principale si GraphiqueInterface ne le fait pas
         self.fenetre_menu = graphic.creer_fenetre("Menu Principal", 800, 700, "images/icone.ico")
-        self.gestionnaire_etat_ecran = view_manager_etat
+        self.gestionnaire_etat_ecran = vue_manager_etat
         self.graphique = graphic
         self.logo_image = None  # Initialisation différée pour éviter les conflits
 
@@ -50,6 +52,8 @@ class EcranMenu(Ecran):
     def ouvrir_jeu(self):
         if hasattr(self, "fenetre_menu") and self.fenetre_menu:
             self.graphique.fermer_fenetre(self.fenetre_menu)
+        #if hasattr(self, "fenetre_menu") and self.fenetre_menu:
+            #self.fenetre_menu.withdraw()  # Masquer la fenêtre au lieu de la fermer
         self.gestionnaire_etat_ecran.set_etat(EcranEtat.PROGRESS)
         self.gestionnaire_etat_ecran.afficher_etat()
 

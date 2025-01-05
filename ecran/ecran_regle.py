@@ -2,6 +2,8 @@ import tkinter as tk
 from ecran.gestionnaire_etat_ecran import GestionnaireEtatEcran
 from librairie.graphique.graphique_interface import GraphiqueInterface
 from ecran.ecran import Ecran
+from element.gestionnaire_commentaires import GestionnaireCommentaire
+
 
 class ReglesJeu(Ecran):
     def __init__(self, graphique: GraphiqueInterface, gestionnaire_etat_ecran: GestionnaireEtatEcran) -> None:

@@ -10,27 +10,39 @@ from PIL import Image, ImageTk
 from element.tooltip import Tooltip
 from tkinter import messagebox
 from element.noble import Noble
+from element.gestionnaire_actions import GestionnaireActions
+from element.gestionnaire_commentaires import GestionnaireCommentaire
 import random
 import time
 
 
-soldats_possedes = {}
+#soldats_possedes = {}
 
 class EcranJeu(Ecran):
-    def __init__(self, graphique: GraphiqueInterface, view_manager_etat: GestionnaireEtatEcran):
+    def __init__(self, graphique: GraphiqueInterface, gestionnaire_etat: GestionnaireEtatEcran):
         super().__init__()
         self.graphique = graphique
-        self.gestionnaire_etat_ecran = view_manager_etat
+        self.gestionnaire_etat = gestionnaire_etat
         self.fenetre_jeu = None
         self.canvas = None
         self.fief = None
         self.notification_label = None  # Label pour afficher les notifications
-        self.gestionnaire_villages = GestionnaireVillages()
+
+        # Initialisation des gestionnaires
+        self.gestionnaire_actions = GestionnaireActions(gestionnaire_etat, self)  # Passez les arguments nécessaires
+        self.gestionnaire_villages = GestionnaireVillages(self.gestionnaire_actions)  # Passez GestionnaireActions
+        self.soldats_possedes = {}
+        # Images pour les boutons
         self.image_action = None
         self.image_soldats = None
         self.image_richesse = None
-        self.joueurs = []  # Nobles humains et bots
+
+        # Liste des joueurs (humains et bots)
+        self.joueurs = []
         self.tour_actuel = 0
+        self.action_effectuee = False  # Indique si le joueur a effectué une action
+        self.evenement_en_cours = False
+        self.cycle_termine = False 
 
     def initialiser_interface(self):
         self.fenetre_jeu = self.graphique.creer_fenetre("La Cata", 1400, 750, "images/icone.ico")
@@ -39,13 +51,14 @@ class EcranJeu(Ecran):
         image_soldats_path = "images/soldats.png"
         image_richesse_path = "images/richesse.png"
         image_acheter_soldats_path = "images/acheter_soldats.png"
+        image_ressources_globales = "images/ressources_globales.png"
         image_width = 50  
         image_height = 50  
         self.image_acheter_village = self.graphique._creer_image(image_path, image_width, image_height, master=self.fenetre_jeu)
         self.image_acheter_soldats = self.graphique._creer_image(image_acheter_soldats_path, image_width, image_height, master=self.fenetre_jeu)
         self.image_soldats = self.graphique._creer_image(image_soldats_path, image_width, image_height, master=self.fenetre_jeu)
         self.image_richesse = self.graphique._creer_image(image_richesse_path, image_width, image_height, master=self.fenetre_jeu)
-
+        self.image_ressources_globales = self.graphique._creer_image(image_ressources_globales, image_width, image_height, master=self.fenetre_jeu)
         # Ajouter le menu
         self.ajouter_menu()
         # Créer la structure de la fenêtre
@@ -61,6 +74,13 @@ class EcranJeu(Ecran):
         frame_infos_globales.pack(side="right", padx=10)
 
         # Ajouter les icônes et les valeurs pour les informations globales
+        ressources_globales_label = tk.Label(frame_infos_globales, image=self.image_ressources_globales, bg="green")
+        ressources_globales_label.pack(side="left", padx=5)
+        Tooltip(ressources_globales_label, text="Ressources (impôts)")
+
+        self.ressources_globales_valeur_label = tk.Label(frame_infos_globales, text=self.gestionnaire_villages.ressources_globales, bg="green", fg="white", font=("Arial", 10, "bold"))
+        self.ressources_globales_valeur_label.pack(side="left")
+        
         richesse_label = tk.Label(frame_infos_globales, image=self.image_richesse, bg="green")
         richesse_label.pack(side="left", padx=5)
         Tooltip(richesse_label, text="Richesse (impôts)")
@@ -83,6 +103,10 @@ class EcranJeu(Ecran):
 
         # Instance du fief
         self.fief = Fief(self.canvas, on_village_click=self.ouvrir_village)
+        # Ajout des joueurs
+        self.joueurs = [Noble("Seigneur Humain", est_bot=False), Noble("Bot 1", est_bot=True)]
+        #self.joueurs = [Noble("Seigneur Humain", est_bot=False), Noble("Bot 1", est_bot=True), Noble("Bot 2", est_bot=True)
+                        #, Noble("Bot 3", est_bot=True), Noble("Bot 4", est_bot=True), Noble("Bot 5", est_bot=True)]
         bouton_menu = tk.Button(frame_centre, text="Menu", command=self.ouvrir_menu, bg="green", fg="white", font=("Arial", 12, "bold"))
         bouton_menu.place(relx=0.99, rely=0.94, anchor="ne")
         # Section des actions (agrandi pour mieux gérer l'image)
@@ -90,16 +114,126 @@ class EcranJeu(Ecran):
         frame_bas.pack(side="bottom", fill="x")
         self.creer_bouton_acheter_village(frame_bas)
         self.creer_bouton_acheter_soldats(frame_bas)
-
+        #self.creer_bouton(frame_bas)
+        self.commencer_tours()
         # Label de notification
         self.notification_label = tk.Label(self.fenetre_jeu, text="", bg="#FFD700", fg="black", font=("Arial", 10), wraplength=300)
         self.notification_label.place(x=10, y=10)  # Positionnez le label en haut à gauche
         self.notification_label.lower()  # Cachez-le au départ
         #bouton_menu = tk.Button(frame_principale, text="Menu", command=self.ouvrir_menu, bg="#43a7c8", fg="white", font=("Arial", 12, "bold"))
-    
-    
 
-    
+
+    def fin_tour(self):
+        """Passe au tour suivant, perçoit les impôts, et affiche un événement si nécessaire."""
+        if not self.action_effectuee:
+            print("Erreur : Une action doit être effectuée avant de terminer le tour.")
+            return
+
+        print(f"Fin du tour de {self.joueurs[self.tour_actuel].nom}")
+
+        # Logique de fin de tour (impôts, ressources, etc.)
+        for village_id in self.gestionnaire_villages.villages:
+            try:
+                self.gestionnaire_villages.percevoir_impots(village_id)
+            except Exception as e:
+                print(f"Erreur lors de la perception des impôts pour le village {village_id} : {e}")
+
+        try:
+            self.gestionnaire_villages.augmenter_ressources()
+        except Exception as e:
+            print(f"Erreur lors de l'augmentation des ressources : {e}")
+
+        for joueur in self.joueurs:
+            if joueur.est_bot:
+                try:
+                    joueur.produire_ressources()
+                except Exception as e:
+                    print(f"Erreur pour le bot {joueur.nom} : {e}")
+
+        # Passe au joueur suivant
+        self.tour_actuel = (self.tour_actuel + 1) % len(self.joueurs)
+        self.action_effectuee = False
+
+        if self.tour_actuel == 0:  # Fin du cycle
+            print("Tous les joueurs ont terminé leur tour.")
+            self.choisir_evenement_aleatoire()
+        else:
+            print(f"Prochain tour : {self.joueurs[self.tour_actuel].nom}")
+            self.fenetre_jeu.after(100, self.commencer_tours)
+
+
+
+
+
+
+
+
+
+
+    def choisir_evenement_aleatoire(self):
+        """Choisit un événement aléatoire et affiche un message."""
+        liste_evenements = [
+            "Récolte Abondante",
+            "Famine",
+            "Épidémie",
+            "Pillage",
+            "Incendie"
+        ]
+
+        evenement = random.choice(liste_evenements)
+        print(f"Événement aléatoire choisi : {evenement}")
+
+        # Continuer le jeu avec le prochain cycle
+        self.commencer_tours()
+
+    def commencer_tours(self):
+        """Gère les tours de jeu."""
+        #self.gestionnaire_commentaire.ajouter_commentaire("Le jeu commence. Bonne chance !")
+        if not self.joueurs:
+            print("Erreur : Aucun joueur disponible.")
+            return
+
+        joueur = self.joueurs[self.tour_actuel]
+        #print(f"C'est le tour de {joueur.nom}")
+        """if joueur.est_bot:
+            action = joueur.choisir_action()
+            #self.gestionnaire_commentaire.ajouter_commentaire(f"Le bot {joueur.nom} effectue : {action}")
+        else:
+            #self.gestionnaire_commentaire.ajouter_commentaire(f"C'est votre tour, {joueur.nom}. Effectuez une action.")"""
+
+        if joueur.est_bot:
+            # Gérer automatiquement le tour du bot
+            try:
+                action = joueur.choisir_action()
+                print(f"Bot {joueur.nom} effectue : {action}")
+                self.gestionnaire_actions.capturer_action(action, "Bot")
+            except Exception as e:
+                print(f"Erreur lors de l'action du bot {joueur.nom} : {e}")
+        else:
+            # Attendre que le joueur humain effectue une action
+            if not self.action_effectuee:
+                self.afficher_notification(f"Tour du joueur humain : {joueur.nom}")
+                print(f"Tour du joueur humain : {joueur.nom}")
+                # Attendre explicitement une action
+
+
+
+
+    def debut_tour(self, joueur):
+        message = f"Tour du joueur : {joueur}"
+        self.afficher_notification(message)
+    def action_effectuee(self, joueur, action, contexte):
+        message = f"Action capturée : {action} dans le contexte {contexte} par {joueur}"
+        self.afficher_notification(message)
+
+    def finaliser_tour(self, joueur, prochain_joueur):
+        print(f"Finalisation du tour pour {joueur}...")
+        self.afficher_notification(f"Tour terminé pour {joueur}. Prochain joueur : {prochain_joueur}")
+    def evenement_aleatoire(self, evenement):
+        message = f"Événement aléatoire choisi : {evenement}"
+        self.afficher_notification(message)
+
+
     def ouvrir_fenetre_achat_soldats(self):
         """Ouvre une fenêtre pour acheter des soldats."""
         soldats = [
@@ -114,14 +248,12 @@ class EcranJeu(Ecran):
         def mettre_a_jour_total():
             """Met à jour le total affiché."""
             total = sum(soldat["prix"] * quantites[soldat["nom"]] for soldat in soldats)
-            #print(f"Total mis à jour : {total}")
             total_label.config(text=f"Total: {total} or")
 
         def ajouter_soldat(nom):
             """Augmente la quantité d'un type de soldat."""
             quantites[nom] += 1
             quantite_vars[nom].set(str(quantites[nom]))
-            #print(f"Ajouté {nom}, nouvelle quantité : {quantites[nom]}")
             mettre_a_jour_total()
 
         def enlever_soldat(nom):
@@ -129,15 +261,13 @@ class EcranJeu(Ecran):
             if quantites[nom] > 0:
                 quantites[nom] -= 1
                 quantite_vars[nom].set(str(quantites[nom]))
-                #print(f"Enlevé {nom}, nouvelle quantité : {quantites[nom]}")
                 mettre_a_jour_total()
 
         def confirmer_achat():
             """Confirme et effectue l'achat des soldats."""
-            global soldats_possedes
+            #global soldats_possedes
 
             total = sum(soldat["prix"] * quantites[soldat["nom"]] for soldat in soldats)
-            #print(f"Total à confirmer : {total}")
 
             if total > self.gestionnaire_villages.richesse:
                 messagebox.showerror("Erreur", "Fonds insuffisants pour cet achat !")
@@ -147,16 +277,21 @@ class EcranJeu(Ecran):
             if not confirmation:
                 return
 
+            # Mettre à jour les ressources après achat
             self.gestionnaire_villages.richesse -= total
             for nom, quantite in quantites.items():
-                if nom in soldats_possedes:
-                    soldats_possedes[nom] += quantite
+                if nom in self.soldats_possedes:
+                    self.soldats_possedes[nom] += quantite
                 else:
-                    soldats_possedes[nom] = quantite
+                    self.soldats_possedes[nom] = quantite
 
             self.gestionnaire_villages.soldats += sum(quantites.values())
             messagebox.showinfo("Succès", "Soldats achetés avec succès !")
-            self.mettre_a_jour_richesse_et_soldats()
+            self.mettre_a_jour_richesse_ressources_et_soldats()
+
+            # Capture l'action d'achat des soldats
+            self.gestionnaire_actions.capturer_action("Acheter soldats", "Fief")
+
             fenetre_achat.destroy()
 
         # Fenêtre d'achat
@@ -173,7 +308,6 @@ class EcranJeu(Ecran):
                 image = Image.open(soldat["image"]).resize((50, 50), Image.Resampling.LANCZOS)
                 photo = ImageTk.PhotoImage(image, master=frame_soldat)
             except Exception as e:
-                #print(f"Erreur lors du chargement de l'image {soldat['image']}: {e}")
                 photo = None
 
             label_image = tk.Label(frame_soldat, image=photo, bg="lightgreen")
@@ -201,14 +335,50 @@ class EcranJeu(Ecran):
         bouton_confirmer = tk.Button(fenetre_achat, text="Acheter", command=confirmer_achat)
         bouton_confirmer.pack(pady=20)
 
+    def afficher_ressources_villages(self):
+        """
+        Affiche les ressources proches de chaque village dans une fenêtre Tkinter.
+        """
+        ressources_villages = self.fief.obtenir_ressources_villages()
+
+        fenetre_ressources = tk.Toplevel(self.fenetre_jeu)
+        fenetre_ressources.title("Ressources des Villages")
+        fenetre_ressources.geometry("400x400")
+        fenetre_ressources.config(bg="#f8f9fa")
+
+        tk.Label(
+            fenetre_ressources,
+            text="Ressources des Villages :",
+            font=("Arial", 16, "bold"),
+            bg="#f8f9fa"
+        ).pack(pady=10)
+
+        for village in ressources_villages:
+            resources = village["resources"]
+            text = (
+                f"Village {village['village_id']} :\n"
+                f"  - Arbres : {resources['arbres']}\n"
+                f"  - Montagnes : {resources['montagnes']}\n"
+                f"  - Rivières : {'Proche' if resources['rivières'] > 0 else 'Éloigné'}\n"
+            )
+            tk.Label(
+                fenetre_ressources,
+                text=text,
+                bg="#f8f9fa",
+                font=("Arial", 12)
+            ).pack(anchor="w", padx=10, pady=5)
 
     def afficher_notification(self, message, duree=3000):
-        """Affiche un message temporaire à l'écran."""
+        """Affiche un message temporaire dans l'écran village."""
+        if not hasattr(self, 'notification_label') or self.notification_label is None:
+            self.notification_label = tk.Label(self.fenetre_jeu, text="", bg="#FFD700", fg="black", font=("Arial", 10), wraplength=300)
+            self.notification_label.place(x=10, y=10)
+
         self.notification_label.config(text=message)
-        self.notification_label.lift()  # Amène le label au premier plan
-        if hasattr(self.notification_label, "after_id"):
-            self.fenetre_jeu.after_cancel(self.notification_label.after_id)
-        self.notification_label.after_id = self.fenetre_jeu.after(duree, self.masquer_notification)
+        self.notification_label.lift()
+        self.fenetre_jeu.after(duree, lambda: self.notification_label.lower())
+
+
     def ouvrir_menu(self):
         """Ouvre une fenêtre de menu avec des options d'action."""
         menu_window = tk.Toplevel(self.fenetre_jeu)
@@ -229,8 +399,17 @@ class EcranJeu(Ecran):
             pass
     def sauvgarder(self):
             pass
-    def fermer_village(self):
-            pass
+    def fermer_village(self, village_index):
+        """Ferme un village spécifique."""
+        if village_index in self.villages:
+            try:
+                self.villages[village_index].fermer_village()
+                self.village_ferme(village_index)  # Passez les arguments nécessaires
+            except Exception as e:
+                print(f"Erreur lors de la fermeture du village {village_index}: {e}")
+            finally:
+                del self.villages[village_index]
+                print(f"Village {village_index} fermé.")
     def ajouter_menu(self):
         """Ajoute un menu à la fenêtre de jeu."""
         menu_bar = tk.Menu(self.fenetre_jeu)
@@ -274,12 +453,14 @@ class EcranJeu(Ecran):
         if self.fief.en_mode_achat:  # Vérifie si le mode d'achat est actif
             self.fief.en_mode_achat = False
 
-    def mettre_a_jour_richesse_et_soldats(self):
+    def mettre_a_jour_richesse_ressources_et_soldats(self):
         """Met à jour l'affichage de la richesse et des soldats dans l'écran fief."""
         if hasattr(self, "richesse_valeur_label"):
             self.richesse_valeur_label.config(text=self.gestionnaire_villages.richesse)
         if hasattr(self, "soldats_valeur_label"):
             self.soldats_valeur_label.config(text=self.gestionnaire_villages.soldats)
+        if hasattr(self, "ressources_globales_valeur_label"):
+            self.ressources_globales_valeur_label.config(text=self.gestionnaire_villages.ressources_globales)
 
     def creer_bouton_acheter_soldats(self, parent_frame):
         """Crée le bouton d'action dans la section inférieure."""
@@ -291,6 +472,16 @@ class EcranJeu(Ecran):
         bouton_action_1.pack(side="right", padx=10, pady=10)  # Ajout d'espace pour un meilleur affichage
         Tooltip(bouton_action_1, "Acheter des soldats.")
 
+    def creer_bouton(self, parent_frame):
+         
+         
+         bouton_ressources_villages = tk.Button(self.fenetre_jeu,
+            text="Voir Ressources des Villages",
+            command=self.afficher_ressources_villages,
+            bg="#007bff",
+            fg="white",
+            font=("Arial", 12, "bold"))
+         bouton_ressources_villages.pack(pady=10)
     def creer_bouton_acheter_village(self, parent_frame):
         """Crée le bouton d'action dans la section inférieure."""
         if self.image_acheter_village:
@@ -301,56 +492,97 @@ class EcranJeu(Ecran):
         bouton_action_1.pack(side="right", padx=10, pady=10)  # Ajout d'espace pour un meilleur affichage
         Tooltip(bouton_action_1, "Acheter un nouveau village.")
 
-    
     def activer_mode_achat(self):
         """Active le mode d'achat et attend un clic sur un village."""
         self.afficher_notification("Cliquez sur un village pour l'acheter.")
+
         def on_village_click(event):
             # Identifier le village cliqué
             for village_index, village_id in self.fief.village_ids.items():
                 if self.canvas.find_withtag("current") == (village_id,):
                     if not self.fief.villages_accessibles[village_index]:
-                        self.fief.acheter_village(village_index)  # Débloquer le village
-                        self.canvas.unbind("<Button-1>")  # Désactiver le mode d'achat après l'achat
-                        self.afficher_notification(f"Village {village_index + 1} acheté avec succès !")
+                        # Calculer le prix du village
+                        prix_ressources = self.fief.calculer_prix_village(village_index) * 0.7
+                        prix_riche = self.fief.calculer_prix_village(village_index) * 0.3
+
+                        # Vérifier si le joueur a les moyens d'acheter
+                        if self.gestionnaire_villages.ressources_globales < prix_ressources:
+                            self.afficher_notification(
+                                f"Pas assez de ressources pour acheter ce village.\n"
+                                f"Coût : {prix_ressources:.0f} ressources et {prix_riche:.0f} richesse."
+                            )
+                            return
+
+                        if self.gestionnaire_villages.richesse < prix_riche:
+                            self.afficher_notification(
+                                f"Pas assez de richesse pour acheter ce village.\n"
+                                f"Coût : {prix_ressources:.0f} ressources et {prix_riche:.0f} richesse."
+                            )
+                            return
+
+                        # Confirmation avant l'achat
+                        confirmation = messagebox.askyesno(
+                            "Confirmation d'achat",
+                            f"Voulez-vous acheter ce village ?\n"
+                            f"Coût : {prix_ressources:.0f} ressources et {prix_riche:.0f} richesse."
+                        )
+
+                        if confirmation:
+                            # Effectuer l'achat du village
+                            self.fief.acheter_village(village_index)  # Débloquer le village
+                            self.gestionnaire_villages.ressources_globales -= prix_ressources
+                            self.gestionnaire_villages.richesse -= prix_riche
+
+                            # Capture de l'action "Acheter village"
+                            self.gestionnaire_actions.capturer_action("Acheter village", "Fief")
+
+                            # Afficher une notification de succès
+                            self.afficher_notification(
+                                f"Village {village_index + 1} acheté avec succès pour {prix_ressources:.0f} ressources et {prix_riche:.0f} richesse !"
+                            )
+                            self.canvas.unbind("<Button-1>")  # Désactiver le mode d'achat après l'achat
+                        else:
+                            self.afficher_notification("Achat annulé.")
                     else:
                         self.afficher_notification("Ce village est déjà accessible.")
-                    return
+                    return  # Sortir après avoir traité le clic
 
         self.canvas.bind("<Button-1>", on_village_click)
+
+
     def ouvrir_village(self, village_index):
         """Ouvre un village depuis le fief."""
-        # Conserver une référence au parent valide
         parent_root = self.fenetre_jeu
 
         # Fermer le fief avant d'ouvrir un village
         if self.fenetre_jeu and self.fenetre_jeu.winfo_exists():
-            self.fenetre_jeu.withdraw()  # Cache la fenêtre au lieu de la détruire
+            self.fenetre_jeu.withdraw()
 
-        if village_index not in self.gestionnaire_villages.villages:
-            # Si le village n'a pas encore été créé, utilisez le gestionnaire pour le créer
-            def village_ferme():
-                """Callback pour signaler que le village est fermé."""
-                self.gestionnaire_villages.fermer_village(village_index)
-                self.afficher_notification(f"Village {village_index + 1} est maintenant fermé.")
-                self.fenetre_jeu.deiconify()  # Réaffichez le fief lorsque le village est fermé
-
-            # Générer ou récupérer un nom unique pour le village
-            if village_index not in self.gestionnaire_villages.noms_villages:
-                self.gestionnaire_villages.noms_villages[village_index] = self.gestionnaire_villages.NOMS_VILLAGES[
-                    village_index % len(self.gestionnaire_villages.NOMS_VILLAGES)
-                ]
-            nom_village = self.gestionnaire_villages.noms_villages[village_index]
-
-            # Créer le village
-            self.gestionnaire_villages.creer_village(
-                village_index, parent_root, on_close=village_ferme
-            )
-            self.afficher_notification(f"Village {nom_village} ouvert avec succès !")
+        # Si le village existe mais est caché, réaffichez-le
+        if village_index in self.gestionnaire_villages.villages:
+            village = self.gestionnaire_villages.villages[village_index]
+            if village.window and not village.window.winfo_ismapped():
+                village.window.deiconify()
+            else:
+                self.afficher_notification(f"Village {village_index + 1} est déjà ouvert.")
         else:
-            nom_village = self.gestionnaire_villages.noms_villages[village_index]
-            self.afficher_notification(f"Village {nom_village} est déjà ouvert.")
-    
+            # Sinon, créez un nouveau village
+            self.gestionnaire_villages.creer_village(
+                village_index,
+                parent_root,
+                on_close=lambda: self.village_ferme(village_index),
+                joueurs=self.joueurs,
+                soldats_possedes=self.soldats_possedes  # Transmettre soldats_possedes ici
+            )
+            self.afficher_notification(f"Village {village_index + 1} ouvert avec succès !")
+
+
+    def village_ferme(self, village_index):
+        """Callback pour signaler que le village est fermé."""
+        if self.fenetre_jeu is not None and not self.fenetre_jeu.winfo_ismapped():
+            self.afficher_notification(f"Village {village_index + 1} est maintenant fermé.")
+            self.fenetre_jeu.deiconify()
+
         
 
     def afficher(self):

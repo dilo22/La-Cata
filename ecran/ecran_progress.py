@@ -4,16 +4,13 @@ import tkinter as tk
 from enums.ecran_etat_enum import EcranEtat
 from PIL import Image, ImageTk
 from ecran.gestionnaire_etat_ecran import GestionnaireEtatEcran
+from element.gestionnaire_commentaires import GestionnaireCommentaire
 
 
 class EcranProgress(Ecran):
-    def __init__(self, graphique: GraphiqueInterface, view_manager_etat: GestionnaireEtatEcran):
-        """
-        Initialise la classe EcranProgress.
-        
-        """
+    def __init__(self, graphique: GraphiqueInterface, vue_manager_etat: GestionnaireEtatEcran):
         super().__init__()
-        self.gestionnaire_etat_ecran = view_manager_etat
+        self.gestionnaire_etat_ecran = vue_manager_etat
         self.graphique = graphique
         #self.callback_fin_progression = callback_fin_progression  # Appelé lorsque la progression est terminée
         self.fenetre_progress = None

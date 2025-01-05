@@ -6,6 +6,8 @@ from librairie.graphique.graphique_interface import GraphiqueInterface
 from enums.ecran_etat_enum import EcranEtat
 from ecran.ecran import Ecran
 from ecran.gestionnaire_etat_ecran import GestionnaireEtatEcran
+from element.gestionnaire_commentaires import GestionnaireCommentaire
+
 """langues = {
     'fr': {
         'Réglages_du_son': "Réglages du son",
@@ -35,10 +37,10 @@ from ecran.gestionnaire_etat_ecran import GestionnaireEtatEcran
         return self.volume"""
 
 class Parametres(Ecran):
-    def __init__(self, graphic: GraphiqueInterface, view_manager_etat: GestionnaireEtatEcran):
+    def __init__(self, graphic: GraphiqueInterface, vue_manager_etat: GestionnaireEtatEcran):
         super().__init__()
         self.graphic = graphic
-        self.view_manager_etat = view_manager_etat
+        self.vue_manager_etat = vue_manager_etat
         self.graphique = graphic
         self.fenetre_menu = None
 
