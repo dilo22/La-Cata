@@ -8,7 +8,6 @@ from element.tooltip import Tooltip
 from element.personne import Ecclesiastique
 from element.gestionnaire_actions import GestionnaireActions
 from element.personne import Paysan, Roturier, Artisan  # Assurez-vous d'importer les classes nécessaires
-from element.gestionnaire_commentaires import GestionnaireCommentaire
 class Village:
     def __init__(self, root, village_name="Village Médiéval", emplacements=None, on_close=None, gestionnaire_villages=None,  id_village=None, gestionnaire_actions=None, joueurs = None, soldats_possedes= None):
         self.gestionnaire_actions = gestionnaire_actions
@@ -86,13 +85,7 @@ class Village:
         # Ajouter un cadre pour les actions en bas avec des boutons horizontaux
         self.frame_actions = tk.Frame(self.frame_bas, bg="#43a7c8")
         self.frame_actions.pack(side="bottom", fill="x", padx=10, pady=10)
-        #self.frame_notification = tk.Frame(self.frame_principale, bg="black", height=100)
-        #self.frame_notification.pack(side="top", fill="x")
-
-        # Label pour afficher les notifications
-        #self.notification_label = tk.Label(self.frame_notification,text="Coucou",bg="black",fg="white",font=("Arial", 12, "bold"),anchor="center")
-        #self.notification_label.pack(fill="both", padx=10, pady=5)
-        #self.notification_label.lower()  # Cachez-le par défaut
+       
         # Ajouter les boutons d'actions
         self.ajouter_boutons_actions()
 
@@ -620,7 +613,7 @@ class Village:
             poids_soldats = {
                 "Écuyer": 1,
                 "Piquier": 2,
-                "Chevalier": 5,
+                "Chevalier": 4,
                 "Halberdier": 3,
             }
 
@@ -942,11 +935,6 @@ class Village:
         """
         Charge une image, la redimensionne et la convertit en objet ImageTk.PhotoImage.
 
-        :param image_path: Chemin vers le fichier image.
-        :param width: Largeur souhaitée de l'image.
-        :param height: Hauteur souhaitée de l'image.
-        :param master: Widget parent (optionnel).
-        :return: ImageTk.PhotoImage ou None en cas d'erreur.
         """
         try:
             pil_image = Image.open(image_path)

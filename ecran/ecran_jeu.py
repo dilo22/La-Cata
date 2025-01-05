@@ -11,7 +11,6 @@ from element.tooltip import Tooltip
 from tkinter import messagebox
 from element.noble import Noble
 from element.gestionnaire_actions import GestionnaireActions
-from element.gestionnaire_commentaires import GestionnaireCommentaire
 import random
 import time
 
@@ -104,9 +103,9 @@ class EcranJeu(Ecran):
         # Instance du fief
         self.fief = Fief(self.canvas, on_village_click=self.ouvrir_village)
         # Ajout des joueurs
-        self.joueurs = [Noble("Seigneur Humain", est_bot=False), Noble("Bot 1", est_bot=True)]
-        #self.joueurs = [Noble("Seigneur Humain", est_bot=False), Noble("Bot 1", est_bot=True), Noble("Bot 2", est_bot=True)
-                        #, Noble("Bot 3", est_bot=True), Noble("Bot 4", est_bot=True), Noble("Bot 5", est_bot=True)]
+        #self.joueurs = [Noble("Seigneur Humain", est_bot=False), Noble("Bot 1", est_bot=True)]
+        self.joueurs = [Noble("Seigneur Humain", est_bot=False), Noble("Bot 1", est_bot=True), Noble("Bot 2", est_bot=True)
+                        , Noble("Bot 3", est_bot=True), Noble("Bot 4", est_bot=True), Noble("Bot 5", est_bot=True)]
         bouton_menu = tk.Button(frame_centre, text="Menu", command=self.ouvrir_menu, bg="green", fg="white", font=("Arial", 12, "bold"))
         bouton_menu.place(relx=0.99, rely=0.94, anchor="ne")
         # Section des actions (agrandi pour mieux gérer l'image)
@@ -162,14 +161,6 @@ class EcranJeu(Ecran):
             self.fenetre_jeu.after(100, self.commencer_tours)
 
 
-
-
-
-
-
-
-
-
     def choisir_evenement_aleatoire(self):
         """Choisit un événement aléatoire et affiche un message."""
         liste_evenements = [
@@ -217,21 +208,6 @@ class EcranJeu(Ecran):
                 # Attendre explicitement une action
 
 
-
-
-    def debut_tour(self, joueur):
-        message = f"Tour du joueur : {joueur}"
-        self.afficher_notification(message)
-    def action_effectuee(self, joueur, action, contexte):
-        message = f"Action capturée : {action} dans le contexte {contexte} par {joueur}"
-        self.afficher_notification(message)
-
-    def finaliser_tour(self, joueur, prochain_joueur):
-        print(f"Finalisation du tour pour {joueur}...")
-        self.afficher_notification(f"Tour terminé pour {joueur}. Prochain joueur : {prochain_joueur}")
-    def evenement_aleatoire(self, evenement):
-        message = f"Événement aléatoire choisi : {evenement}"
-        self.afficher_notification(message)
 
 
     def ouvrir_fenetre_achat_soldats(self):

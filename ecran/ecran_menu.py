@@ -3,7 +3,6 @@ from librairie.graphique.graphique_interface import GraphiqueInterface
 from enums.ecran_etat_enum import EcranEtat
 from ecran.ecran import Ecran
 from ecran.gestionnaire_etat_ecran import GestionnaireEtatEcran
-from element.gestionnaire_commentaires import GestionnaireCommentaire
 
 
 class EcranMenu(Ecran):

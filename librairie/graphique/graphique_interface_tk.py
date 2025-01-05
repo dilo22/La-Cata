@@ -60,7 +60,8 @@ class GraphiqueInterfaceTk(GraphiqueInterface):
         Args:
             fenetre (tk.Tk): la fenêtre qu'on doit fermer.
         """
-        fenetre.destroy()
+        if fenetre and fenetre.winfo_exists():
+            fenetre.destroy()
 
     def ouvrir_fenetre(self, fenetre: tk.Tk):
         """
@@ -72,7 +73,10 @@ class GraphiqueInterfaceTk(GraphiqueInterface):
             fenetre (tk.Tk): la fenêtre où va apparaitre.
         """
 
-        fenetre.mainloop()
+        if isinstance(fenetre, tk.Tk):  # Si c'est la fenêtre principale
+            fenetre.mainloop()
+        elif isinstance(fenetre, tk.Toplevel):  # Si c'est une fenêtre secondaire
+            fenetre.deiconify()  # Affiche la fenêtre secondaire
 
     def creer_button(self, frame, fonction: str, bg: str = None, activebackground: str = None, label=None,
                      image: int = None, font: int = None, width=None, height: str = None):

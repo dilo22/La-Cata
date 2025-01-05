@@ -6,9 +6,7 @@ from ecran.ecran_regle import ReglesJeu
 from ecran.ecran_parametres import Parametres
 from ecran.ecran_jeu import EcranJeu
 from ecran.ecran_progress import EcranProgress
-from ecran.ecran_evenement import EcranEvenement
 from ecran.ecran_village import Village
-from element.gestionnaire_commentaires import GestionnaireCommentaire
 
 # Initialisation de l'interface graphique
 graphique = GraphiqueInterfaceTk()

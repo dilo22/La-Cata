@@ -179,9 +179,9 @@ class Fief:
         # Extraire uniquement (x, y) des positions pour les arbres et montagnes
         self.builder.add_multiple_trees([(x, y) for x, y, _ in self.tree_positions])
         self.builder.add_multiple_mountains([(x, y) for x, y, _ in self.mountain_positions])
-        self.draw_debug_bounding_boxes(self.tree_positions, "tree")
-        self.draw_debug_bounding_boxes(self.mountain_positions, "mountain")
-        self.draw_debug_bounding_boxes(self.village_positions, "village")
+        #self.draw_debug_bounding_boxes(self.tree_positions, "tree")
+        #self.draw_debug_bounding_boxes(self.mountain_positions, "mountain")
+        #self.draw_debug_bounding_boxes(self.village_positions, "village")
 
         self.create_villages()
     
