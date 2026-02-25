@@ -1,13 +1,12 @@
 import tkinter as tk
-from element.construction import ElementBuilder
+from element.construction import Construction
 import random
 from PIL import Image, ImageTk
 from tkinter import Label, messagebox
 from tkinter.ttk import Style
 from element.tooltip import Tooltip
 from element.personne import Ecclesiastique
-from element.gestionnaire_actions import GestionnaireActions
-from element.personne import Paysan, Roturier, Artisan  # Assurez-vous d'importer les classes nécessaires
+from element.personne import Paysan, Roturier, Artisan  
 class Village:
     def __init__(self, root, village_name="Village Médiéval", emplacements=None, on_close=None, gestionnaire_villages=None,  id_village=None, gestionnaire_actions=None, joueurs = None, soldats_possedes= None):
         self.gestionnaire_actions = gestionnaire_actions
@@ -38,25 +37,28 @@ class Village:
         # Gérer la fermeture de la fenêtre
         self.window.protocol("WM_DELETE_WINDOW", self.fermer_village)
         self.icones = {}
-        # Créer les cadres principaux
+
         self.frame_principale = tk.Frame(self.window)
         self.frame_principale.pack(fill="both", expand=True)
-        image_ressources_path = "images/ressources.png"
-        image_argent_path = "images/argent.png"
-        image_humeur_path = "images/humeur.png"
-        image_personnes_path = "images/personnes.png"
-        image_soldats_path = "images/soldats.png"
-        image_richesse_path = "images/richesse.png"
-        image_ressources_globales_path = "images/ressources_globales.png"
+        image_ressources_chemin = "images/ressources.png"
+        image_argent_chemin = "images/argent.png"
+        image_humeur_chemin = "images/humeur.png"
+        image_personnes_chemin = "images/personnes.png"
+        image_soldats_chemin = "images/soldats.png"
+        image_richesse_chemin = "images/richesse.png"
+        image_ressources_globales_chemin = "images/ressources_globales.png"
+
         image_width = 50  
         image_height = 50  
-        self.image_ressources = self._creer_image(image_ressources_path, image_width, image_height, master=self.frame_principale)
-        self.image_argent = self._creer_image(image_argent_path, image_width, image_height, master=self.frame_principale)
-        self.image_humeur = self._creer_image(image_humeur_path, image_width, image_height, master=self.frame_principale)
-        self.image_personnes = self._creer_image(image_personnes_path, image_width, image_height, master=self.frame_principale)
-        self.image_soldats = self._creer_image(image_soldats_path, image_width, image_height, master=self.frame_principale)
-        self.image_richesse = self._creer_image(image_richesse_path, image_width, image_height, master=self.frame_principale)
-        self.image_ressources_globales = self._creer_image(image_ressources_globales_path, image_width, image_height, master=self.frame_principale)
+
+        self.image_ressources = self._creer_image(image_ressources_chemin, image_width, image_height, master=self.frame_principale)
+        self.image_argent = self._creer_image(image_argent_chemin, image_width, image_height, master=self.frame_principale)
+        self.image_humeur = self._creer_image(image_humeur_chemin, image_width, image_height, master=self.frame_principale)
+        self.image_personnes = self._creer_image(image_personnes_chemin, image_width, image_height, master=self.frame_principale)
+        self.image_soldats = self._creer_image(image_soldats_chemin, image_width, image_height, master=self.frame_principale)
+        self.image_richesse = self._creer_image(image_richesse_chemin, image_width, image_height, master=self.frame_principale)
+        self.image_ressources_globales = self._creer_image(image_ressources_globales_chemin, image_width, image_height, master=self.frame_principale)
+
         # Charger les icônes pour les actions
         self.image_action_icons = {
             "immigration": self._creer_image("images/immigration.png", image_width, image_height, master=self.frame_principale),
@@ -90,7 +92,7 @@ class Village:
         self.ajouter_boutons_actions()
 
         # Créateur d'éléments
-        self.builder = ElementBuilder(self.canvas)
+        self.construction = Construction(self.canvas)
         
         # Dessiner les éléments du village
         self.create_village_elements()
@@ -132,7 +134,7 @@ class Village:
             icon = self.image_action_icons.get(icon_key)
             if icon:
                 bouton = tk.Button(self.frame_actions, image=icon, command=command, bg="#43a7c8", relief="flat")
-                bouton.image = icon  # Empêche le garbage collection
+                bouton.image = icon  
                 bouton.pack(side="right", padx=10, pady=10)
                 Tooltip(bouton, text=text)
  
@@ -164,7 +166,6 @@ class Village:
 
             tk.Label(frame, text=f"{type_personne} :", font=("Arial", 12), bg="#F0BB78", fg="black").grid(row=0, column=0, padx=5)
 
-            # Ajouter des boutons + et -
             def incrementer(t):
                 self.immigration_quantites[t] += 1
                 self.immigration_entrees[t].set(self.immigration_quantites[t])
@@ -200,7 +201,7 @@ class Village:
                         for type_personne, quantite in self.immigration_quantites.items())
 
             if total > self.gestionnaire_villages.richesse:
-                tk.messagebox.showerror("Erreur", "Ressources insuffisantes !")
+                messagebox.showerror("Erreur", "Ressources insuffisantes !")
                 return
 
             # Déduire les ressources et ajouter les personnages
@@ -232,7 +233,7 @@ class Village:
         COUT_RICHESSE = 50  # Coût en richesse
         COUT_RESSOURCES = 70  # Coût en ressources
 
-        if "church" in self.emplacements and self.emplacements["church"] is not None:
+        if "eglise" in self.emplacements and self.emplacements["eglise"] is not None:
             self.afficher_notification("Vous ne pouvez construire qu'une seule église.")
             return
 
@@ -264,7 +265,7 @@ class Village:
         self.afficher_notification("Cliquez sur le canvas pour placer l'église.")
 
         def on_canvas_click(event):
-            if "church" in self.emplacements and self.emplacements["church"] is not None:
+            if "eglise" in self.emplacements and self.emplacements["eglise"] is not None:
                 self.afficher_notification("Vous ne pouvez construire qu'une seule église.")
                 return
 
@@ -273,8 +274,8 @@ class Village:
             self.gestionnaire_villages.ressources_globales -= COUT_RESSOURCES
 
             x, y = event.x, event.y
-            self.builder.create_church(x, y)  # Place l'église à l'emplacement cliqué
-            self.sauvegarder_batiment("church", x, y)
+            self.construction.creer_eglise(x, y)  # Place l'église à l'emplacement cliqué
+            self.sauvegarder_batiment("eglise", x, y)
             self.a_eglise = True  # Mettre à jour la variable dès que l'église est construite
 
             self.afficher_notification(f"Église construite à ({x}, {y})")
@@ -355,10 +356,10 @@ class Village:
 
                     # Vérification des montants disponibles
                     if ressources_offertes > self.gestionnaire_villages.ressources_globales:
-                        tk.messagebox.showerror("Erreur", "Vous n'avez pas assez de ressources.")
+                        messagebox.showerror("Erreur", "Vous n'avez pas assez de ressources.")
                         return
                     if argent_offert > self.gestionnaire_villages.richesse:
-                        tk.messagebox.showerror("Erreur", "Vous n'avez pas assez d'argent.")
+                        messagebox.showerror("Erreur", "Vous n'avez pas assez d'argent.")
                         return
 
                     # Vérification des conditions pour le bot
@@ -366,11 +367,11 @@ class Village:
                     argent_moitie = bot_selectionne.argent // 2
 
                     if ressources_offertes < ressources_moitie or argent_offert < argent_moitie:
-                        tk.messagebox.showwarning("Échec", f"{bot_selectionne.nom} a refusé votre offre. "
+                        messagebox.showwarning("Échec", f"{bot_selectionne.nom} a refusé votre offre. "
                                                         f"Conditions minimales : {ressources_moitie} ressources et {argent_moitie} argent.")
                         return  # Ne pas ajouter le bot en cas de refus immédiat
                     elif ressources_offertes > bot_selectionne.ressources and argent_offert > bot_selectionne.argent:
-                        tk.messagebox.showinfo("Succès", f"{bot_selectionne.nom} a accepté votre offre et devient votre vassal !")
+                        messagebox.showinfo("Succès", f"{bot_selectionne.nom} a accepté votre offre et devient votre vassal !")
                         bot_selectionne.ressources += ressources_offertes
                         bot_selectionne.argent += argent_offert
                         self.gestionnaire_villages.ressources_globales -= ressources_offertes
@@ -380,21 +381,21 @@ class Village:
                         import random
                         decision = random.choice([True, False])
                         if decision:
-                            tk.messagebox.showinfo("Succès", f"{bot_selectionne.nom} a accepté votre offre et devient votre vassal !")
+                            messagebox.showinfo("Succès", f"{bot_selectionne.nom} a accepté votre offre et devient votre vassal !")
                             bot_selectionne.ressources += ressources_offertes
                             bot_selectionne.argent += argent_offert
                             self.gestionnaire_villages.ressources_globales -= ressources_offertes
                             self.gestionnaire_villages.richesse -= argent_offert
                             self.vassalisations[bot_selectionne.nom] = "acceptée"
                         else:
-                            tk.messagebox.showwarning("Échec", f"{bot_selectionne.nom} a refusé votre offre.")
+                            messagebox.showwarning("Échec", f"{bot_selectionne.nom} a refusé votre offre.")
                             return  # Ne pas ajouter le bot en cas de refus aléatoire
 
                     print(f"Demande de vassalisation enregistrée : {bot_selectionne.nom} - {self.vassalisations[bot_selectionne.nom]}")
                     fenetre_vassalisation.destroy()  # Fermer la fenêtre après l'offre
 
                 except ValueError:
-                    tk.messagebox.showerror("Erreur", "Veuillez entrer des nombres valides pour les ressources et l'argent.")
+                    messagebox.showerror("Erreur", "Veuillez entrer des nombres valides pour les ressources et l'argent.")
                 self.gestionnaire_actions.capturer_action("Vassalisation", "Village")
 
 
@@ -521,7 +522,7 @@ class Village:
     def action_guerre(self):
         """Action pour déclarer la guerre."""
         if not self.soldats_possedes or sum(self.soldats_possedes.values()) == 0:
-            tk.messagebox.showerror("Erreur", "Vous n'avez pas de soldats disponibles pour déclarer la guerre.")
+            messagebox.showerror("Erreur", "Vous n'avez pas de soldats disponibles pour déclarer la guerre.")
             return
 
         # Création de la fenêtre
@@ -603,7 +604,7 @@ class Village:
             ennemi = self.ennemi_selectionne.get()
 
             if not ennemi or ennemi == "None":
-                tk.messagebox.showerror("Erreur", "Veuillez sélectionner un ennemi à attaquer avant de lancer la guerre.")
+                messagebox.showerror("Erreur", "Veuillez sélectionner un ennemi à attaquer avant de lancer la guerre.")
                 return
 
             soldats_envoyes = {}
@@ -621,17 +622,17 @@ class Village:
                 try:
                     quantite_envoyee = int(data["entry"].get())
                     if quantite_envoyee > data["quantite_max"]:
-                        tk.messagebox.showerror("Erreur", f"Vous ne pouvez pas envoyer plus de {data['quantite_max']} {type_soldat}.")
+                        messagebox.showerror("Erreur", f"Vous ne pouvez pas envoyer plus de {data['quantite_max']} {type_soldat}.")
                         return
                     if quantite_envoyee > 0:
                         soldats_envoyes[type_soldat] = quantite_envoyee
                         total_force_joueur += poids_soldats[type_soldat] * quantite_envoyee
                 except ValueError:
-                    tk.messagebox.showerror("Erreur", f"Veuillez entrer un nombre valide pour {type_soldat}.")
+                    messagebox.showerror("Erreur", f"Veuillez entrer un nombre valide pour {type_soldat}.")
                     return
 
             if not soldats_envoyes:
-                tk.messagebox.showerror("Erreur", "Veuillez sélectionner des soldats à envoyer.")
+                messagebox.showerror("Erreur", "Veuillez sélectionner des soldats à envoyer.")
                 return
 
             # Ajouter les forces des vassaux sélectionnés
@@ -659,7 +660,7 @@ class Village:
                 self.gestionnaire_villages.ressources_globales += ressources_gagnees
                 self.gestionnaire_villages.richesse += argent_gagne
 
-                tk.messagebox.showinfo(
+                messagebox.showinfo(
                     "Victoire !",
                     f"Vous avez gagné la guerre contre {ennemi} !\n"
                     f"Ressources gagnées : {ressources_gagnees}\n"
@@ -671,7 +672,7 @@ class Village:
                 self.gestionnaire_villages.ressources_globales -= ressources_perdues
                 self.gestionnaire_villages.richesse -= argent_perdu
 
-                tk.messagebox.showinfo(
+                messagebox.showinfo(
                     "Défaite...",
                     f"Vous avez perdu la guerre contre {ennemi}...\n"
                     f"Ressources perdues : {ressources_perdues}\n"
@@ -787,19 +788,19 @@ class Village:
         }
 
         # Méthode pour ajouter les informations d'un soldat
-        def ajouter_soldat(nom, image_path):
+        def ajouter_soldat(nom, image_chemin):
             frame_soldat = tk.Frame(scrollable_frame, bg="lightblue", relief="raised", borderwidth=2)
             frame_soldat.pack(fill="x", padx=10, pady=5)
 
             # Charger l'image avec gestion d'erreur
             try:
-                image = Image.open(image_path).resize((50, 50), Image.Resampling.LANCZOS)
+                image = Image.open(image_chemin).resize((50, 50), Image.Resampling.LANCZOS)
                 photo = ImageTk.PhotoImage(image, master=frame_soldat)
                 label_image = tk.Label(frame_soldat, image=photo, bg="lightblue")
                 label_image.image = photo  # Préserver la référence pour éviter le garbage collection
                 label_image.pack(side="left", padx=10)
             except Exception as e:
-                print(f"Erreur lors du chargement de l'image {image_path}: {e}")
+                print(f"Erreur lors du chargement de l'image {image_chemin}: {e}")
                 label_image = tk.Label(frame_soldat, text="[Image]", bg="lightblue", font=("Arial", 10))
                 label_image.pack(side="left", padx=10)
 
@@ -817,8 +818,8 @@ class Village:
         # Charger les informations des soldats
         for soldat in soldats:
             nom = soldat["nom"]
-            image_path = soldat["image"]
-            ajouter_soldat(nom, image_path)
+            image_chemin = soldat["image"]
+            ajouter_soldat(nom, image_chemin)
             print(f"Ajout de {nom} avec {self.quantite_vars[nom].get()} soldats")
 
         # Mettre à jour la région défilable
@@ -914,35 +915,35 @@ class Village:
     def create_village_elements(self):
         
         # Puits au centre
-        self.builder.create_well(self.largeur / 2, self.hauteur / 2 + 50)
+        self.construction.creer_puits(self.largeur / 2, self.hauteur / 2 + 50)
 
         # Château dans le coin gauche
-        self.builder.create_castle(75, 230)  # Taille réduite dans ElementBuilder
+        self.construction.creer_chateau(75, 230)  
 
         # Église dans le coin droit
-        #self.builder.create_church(1250, 100)
-        if "church" in self.emplacements:
-            x, y = self.emplacements["church"]
-            self.builder.create_church(x, y)
+       
+        if "eglise" in self.emplacements:
+            x, y = self.emplacements["eglise"]
+            self.construction.creer_eglise(x, y)
         # Maisons autour du puits pour une disposition harmonieuse
-        self.builder.create_detailed_house(500, 100)  
-        self.builder.create_detailed_house(610, 100)  
+        self.construction.creer_maison_detaillee(500, 100)  
+        self.construction.creer_maison_detaillee(610, 100)  
 
         # Moulin en haut à gauche pour une meilleure visibilité
-        self.builder.create_mill(125, 350)
+        self.construction.creer_moulin(125, 350)
     
-    def _creer_image(self,image_path: str, width: int = None, height: int = None, master=None):
+    def _creer_image(self,image_chemin: str, width: int = None, height: int = None, master=None):
         """
         Charge une image, la redimensionne et la convertit en objet ImageTk.PhotoImage.
 
         """
         try:
-            pil_image = Image.open(image_path)
+            pil_image = Image.open(image_chemin)
             pil_image = pil_image.resize((width, height), Image.LANCZOS)
             tk_image = ImageTk.PhotoImage(pil_image, master=master)
             return tk_image
         except Exception as e:
-            print(f"Erreur lors du chargement de l'image '{image_path}': {e}")
+            print(f"Erreur lors du chargement de l'image '{image_chemin}': {e}")
             return None
 
     def afficher_informations_village(self, moyennes, total_personnes, details_personnes, nom_village, soldats, richesse, ressources_globales):

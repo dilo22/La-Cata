@@ -3,13 +3,13 @@ from librairie.graphique.graphique_interface import GraphiqueInterface
 from enums.ecran_etat_enum import EcranEtat
 from ecran.ecran import Ecran
 from ecran.gestionnaire_etat_ecran import GestionnaireEtatEcran
-
+import os
 
 class EcranMenu(Ecran):
     def __init__(self, graphic: GraphiqueInterface, vue_manager_etat: GestionnaireEtatEcran):
         super().__init__()
         # Initialisation de la fenêtre principale si GraphiqueInterface ne le fait pas
-        self.fenetre_menu = graphic.creer_fenetre("Menu Principal", 800, 700, "images/icone.ico")
+        self.fenetre_menu = graphic.creer_fenetre("Menu Principal", 800, 700)
         self.gestionnaire_etat_ecran = vue_manager_etat
         self.graphique = graphic
         self.logo_image = None  # Initialisation différée pour éviter les conflits
@@ -42,17 +42,19 @@ class EcranMenu(Ecran):
         self.bouton_4.pack(padx=40, pady=2, expand=True)
 
     def afficher_logo(self):
-        # Charger l'image après le délai
-        self.logo_image = tk.PhotoImage(file="images/logo.png")
-        self.logo_label = tk.Label(self.top_frame, image=self.logo_image, bg="#60a2c4")
-        self.logo_label.image = self.logo_image  # Conserver une référence directe
-        self.logo_label.pack(fill="both", expand=True, anchor="center", padx=5)
+        logo_path = "images/logo.png"
+        if os.path.exists(logo_path):
+            self.logo_image = tk.PhotoImage(file=logo_path)
+            self.logo_label = tk.Label(self.top_frame, image=self.logo_image, bg="#60a2c4")
+            self.logo_label.image = self.logo_image
+            self.logo_label.pack(fill="both", expand=True, anchor="center", padx=5)
+        else:
+            print(f"⚠️ Image {logo_path} introuvable, affichage du logo désactivé.")
 
     def ouvrir_jeu(self):
         if hasattr(self, "fenetre_menu") and self.fenetre_menu:
             self.graphique.fermer_fenetre(self.fenetre_menu)
-        #if hasattr(self, "fenetre_menu") and self.fenetre_menu:
-            #self.fenetre_menu.withdraw()  # Masquer la fenêtre au lieu de la fermer
+        
         self.gestionnaire_etat_ecran.set_etat(EcranEtat.PROGRESS)
         self.gestionnaire_etat_ecran.afficher_etat()
 

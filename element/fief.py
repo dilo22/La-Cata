@@ -1,9 +1,9 @@
 import random
 import math
 from shapely.geometry import Polygon
-from element.construction import ElementBuilder
+from element.construction import Construction
 import tkinter as tk
-from element.zones_interdites import is_in_forbidden_area
+from element.zones_interdites import est_dans_zone_interdite
 from shapely.geometry import Point
 
 class Fief:
@@ -11,40 +11,44 @@ class Fief:
         self.canvas = canvas
         self.on_village_click = on_village_click
         self.joueurs = []  # Liste des nobles participant au jeu
-        # Initialisation de l'ElementBuilder
-        self.builder = ElementBuilder(canvas)
-      
+
+        # Initialisation de la classe Construction pour gérer les éléments du fief
+        self.construction = Construction(canvas)
+
         # Dimensions du canvas
-        self.canvas_width = int(self.canvas['width'])
-        self.canvas_height = int(self.canvas['height'])
+        self.largeur_canvas = int(self.canvas['width'])
+        self.hauteur_canvas = int(self.canvas['height'])
         self.en_mode_achat = False
-        # Initialisation des marges
-        self.margin_top = 50
-        self.margin_bottom = 50
-        self.margin_left = 50
-        self.margin_right = 50
+
+        # Initialisation des marges (pour définir les zones valides)
+        self.marge_haut = 50
+        self.marge_bas = 50
+        self.marge_gauche = 50
+        self.marge_droite = 50
 
         # Zone centrale pour le placement des éléments
-        self.valid_area = (
-            self.margin_left, 
-            self.margin_top, 
-            self.canvas_width - self.margin_right, 
-            self.canvas_height - self.margin_bottom
+        self.zone_valide = (
+            self.marge_gauche,
+            self.marge_haut,
+            self.largeur_canvas - self.marge_droite,
+            self.hauteur_canvas - self.marge_bas
         )
 
-        # Positions occupées
-        self.occupied_positions = []  # Liste des positions occupées
+        # Positions déjà occupées (liste des positions sous forme de tuples)
+        self.positions_occupees = []
+
+
 
         # Génération des polygones des rivières
-        self.river_polygon = []
-        self.generate_river_polygon(0, 200, 30, 70, 0.009, "horizontal")
-        self.generate_river_polygon(900, 150, 30, 70, 0.02, "vertical")
+        self.polygone_riviere = []
+        self.generer_polygone_riviere(0, 200, 30, 70, 0.009, "horizontal")
+        self.generer_polygone_riviere(900, 150, 30, 70, 0.02, "vertical")
 
 
         # Génération des villages et autres éléments
-        self.village_positions = self.generate_positions(4, min_distance=150, element_type="village")
-        self.mountain_positions = self.generate_positions(7, min_distance=100, element_type="mountain")
-        self.tree_positions = self.generate_positions(10, min_distance=50, element_type="tree")
+        self.village_positions = self.generer_positions(4, min_distance=150, element_type="village")
+        self.montagne_positions = self.generer_positions(7, min_distance=100, element_type="montagne")
+        self.tree_positions = self.generer_positions(10, min_distance=50, element_type="arbre")
 
         # Initialisation des villages accessibles et ouverts
         self.villages_accessibles = {i: False for i in range(len(self.village_positions))}
@@ -53,7 +57,7 @@ class Fief:
         self.village_ids = {}
 
         # Création du fief
-        self.create_fief()
+        self.creer_fief()
 
     def obtenir_ressources_villages(self):
         """
@@ -76,9 +80,9 @@ class Fief:
         """
         village_position = self.village_positions[village_index]
         x_village, y_village = village_position[:2] 
-        #x_village, y_village, _ = village_position
+      
         resources = {"arbres": 0, "montagnes": 0, "rivières": 0}
-        village_point = Point(x_village, y_village)  # Convertir la position du village en objet Point
+        village_point = Point(x_village, y_village)  
 
         # Compter les arbres proches
         for x, y, _ in self.tree_positions:
@@ -86,14 +90,14 @@ class Fief:
                 resources["arbres"] += 1
 
         # Compter les montagnes proches
-        for x, y, _ in self.mountain_positions:
+        for x, y, _ in self.montagne_positions:
             if village_point.distance(Point(x, y)) <= radius:
                 resources["montagnes"] += 1
 
         # Vérifier si la position intersecte avec une rivière
-        for polygon in self.river_polygon:
-            river_polygon = Polygon(polygon)
-            if river_polygon.distance(village_point) <= radius:
+        for polygon in self.polygone_riviere:
+            polygone_riviere = Polygon(polygon)
+            if polygone_riviere.distance(village_point) <= radius:
                 resources["rivières"] += 1
 
         return resources
@@ -159,159 +163,171 @@ class Fief:
             tk.Label(fenetre_villages, text=text, bg="#f8f9fa", font=("Arial", 12)).pack(anchor="w", padx=10, pady=5)
 
     
-    def generate_positions(self, count, min_distance, element_type):
+    def generer_positions(self, count, min_distance, element_type):
         positions = []
         for _ in range(count):
-            for _ in range(100):  # Limite les tentatives pour éviter une boucle infinie
-                x = random.randint(self.margin_left, self.canvas_width - self.margin_right)
-                y = random.randint(self.margin_top, self.canvas_height - self.margin_bottom)
-                if self.is_position_valid(x, y, min_distance, element_type):
-                    bounding_box = self.get_element_bounding_box(x, y, element_type)
-                    positions.append((x, y, element_type))  # Ajout de `element_type`
-                    self.occupied_positions.append((x, y, element_type, bounding_box))
+            for _ in range(100): 
+                x = random.randint(self.marge_gauche, self.largeur_canvas- self.marge_droite)
+                y = random.randint(self.marge_haut, self.hauteur_canvas- self.marge_bas)
+                if self.position_valide(x, y, min_distance, element_type):
+                    bounding_box = self.obtenir_bounding_box_element(x, y, element_type)
+                    positions.append((x, y, element_type)) 
+                    self.positions_occupees.append((x, y, element_type, bounding_box))
                     break
         return positions
     
-    def create_fief(self):
-        self.builder.create_field()
-        self.create_river()
+    def creer_fief(self):
+        """
+        Initialise le fief en créant le champ, les rivières, les arbres, les montagnes, et les villages.
+        """
+        self.construction.creer_champ()
+        self.creer_riviere()
 
         # Extraire uniquement (x, y) des positions pour les arbres et montagnes
-        self.builder.add_multiple_trees([(x, y) for x, y, _ in self.tree_positions])
-        self.builder.add_multiple_mountains([(x, y) for x, y, _ in self.mountain_positions])
-        #self.draw_debug_bounding_boxes(self.tree_positions, "tree")
-        #self.draw_debug_bounding_boxes(self.mountain_positions, "mountain")
-        #self.draw_debug_bounding_boxes(self.village_positions, "village")
+        self.construction.ajouter_arbres([(x, y) for x, y, _ in self.tree_positions])
+        self.construction.ajouter_montagnes([(x, y) for x, y, _ in self.montagne_positions])
 
-        self.create_villages()
+        self.creer_villages()
     
-    def create_villages(self):
+    def creer_villages(self):
         for i, position in enumerate(self.village_positions):
-            village_id = self.builder.create_castle_village(position[0], position[1], accessible=self.villages_accessibles[i])
+            village_id = self.construction.creer_village_chateau(position[0], position[1], accessible=self.villages_accessibles[i])
             self.village_ids[i] = village_id
 
             if self.villages_accessibles[i]:
-                self.make_village_interactive(village_id, i)
+                self.rendre_village_interactive(village_id, i)
 
     def ajouter_joueur(self, joueur):
         """Ajoute un joueur à la liste des joueurs."""
         self.joueurs.append(joueur)
 
-    def get_joueurs(self):
-        """Retourne la liste des joueurs."""
-        return self.joueurs
-    def is_position_valid(self, x, y, min_distance, element_type):
+    def position_valide(self, x, y, distance_min, type_element):
+        """
+        Vérifie si une position est valide pour placer un élément.
+        """
         # Vérifie que la position respecte les marges
-        if not (self.margin_left <= x <= self.canvas_width - self.margin_right and
-                self.margin_top <= y <= self.canvas_height - self.margin_bottom):
+        if not (self.marge_gauche <= x <= self.largeur_canvas - self.marge_droite and
+                self.marge_haut <= y <= self.hauteur_canvas - self.marge_bas):
             return False
 
-        # Vérifie les positions occupées
-        for position in self.occupied_positions:
+        # Vérifie les positions déjà occupées
+        for position in self.positions_occupees:
             if len(position) != 4:
                 continue
             ox, oy, _, _ = position
-            if ((x - ox)**2 + (y - oy)**2)**0.5 < min_distance:
+            if ((x - ox) ** 2 + (y - oy) ** 2) ** 0.5 < distance_min:
                 return False
 
-        # Vérifie si la position est dans la rivière ou dans les zones interdites
-        if self.is_in_river_area(x, y, element_type) or is_in_forbidden_area(x, y, 30, 30):
+        # Vérifie si la position est dans une rivière ou une zone interdite
+        if self.est_dans_zone_riviere(x, y, type_element) or est_dans_zone_interdite(x, y, 30, 30):
             return False
 
         return True
+
     
-    def is_in_river_area(self, x, y, element_type):
+    def est_dans_zone_riviere(self, x, y, type_element):
         """
         Vérifie si un élément est dans la zone d'une des rivières en utilisant son bounding box.
         """
-        if hasattr(self, 'river_polygon') and self.river_polygon:
-            # Créer un polygone pour l'élément à partir de son bounding box
-            bounding_box = self.get_element_bounding_box(x, y, element_type)
+        if hasattr(self, 'polygone_riviere') and self.polygone_riviere:
+            # Récupérer la bounding box de l'élément
+            bounding_box = self.obtenir_bounding_box_element(x, y, type_element)
+            if not bounding_box:
+                print(f"Erreur : Impossible d'obtenir la bounding box pour l'élément de type '{type_element}'.")
+                return False
+
+            # Créer un polygone pour l'élément à partir de sa bounding box
             element_polygon = Polygon([
-                (bounding_box[0], bounding_box[1]),  # Top-left
-                (bounding_box[2], bounding_box[1]),  # Top-right
-                (bounding_box[2], bounding_box[3]),  # Bottom-right
-                (bounding_box[0], bounding_box[3])   # Bottom-left
+                (bounding_box[0], bounding_box[1]),  # Haut gauche
+                (bounding_box[2], bounding_box[1]),  # Haut droite
+                (bounding_box[2], bounding_box[3]),  # Bas droite
+                (bounding_box[0], bounding_box[3])   # Bas gauche
             ])
 
             # Vérifier l'intersection avec chaque polygone de rivière
-            for river_path in self.river_polygon:
-                river_polygon = Polygon(river_path)
-                if river_polygon.intersects(element_polygon):
+            for chemin_riviere in self.polygone_riviere:
+                polygone_riviere = Polygon(chemin_riviere)
+                if polygone_riviere.intersects(element_polygon):
                     return True
 
         return False
 
 
-    def get_element_bounding_box(self, x, y, element_type):
-        if element_type == "tree":
-            foliage_size = 20  # Réduire la taille du feuillage
-            element_left = x - foliage_size // 2
-            element_top = y - foliage_size
-            element_right = x + foliage_size // 2
-            element_bottom = y + foliage_size
-            return (element_left, element_top, element_right, element_bottom)
 
-        elif element_type == "village":
-            element_left = x - 8
-            element_right = x + 68
-            element_top = y - 30
-            element_bottom = y + 45
-            return (element_left, element_top, element_right, element_bottom)
+    def obtenir_bounding_box_element(self, x, y, type_element):
+        if type_element == "arbre":
+            taille_feuillage = 20  # Taille réduite du feuillage
+            gauche = x - taille_feuillage // 2
+            haut = y - taille_feuillage
+            droite = x + taille_feuillage // 2
+            bas = y + taille_feuillage
+            return (gauche, haut, droite, bas)
 
-        elif element_type == "mountain":
-            size = 30  # Réduire légèrement la taille des montagnes
-            element_left = x
-            element_top = y
-            element_right = x + size * 1.5
-            element_bottom = y + size
-            return (element_left, element_top, element_right, element_bottom)
+        elif type_element == "village":
+            gauche = x - 8
+            droite = x + 68
+            haut = y - 30
+            bas = y + 45
+            return (gauche, haut, droite, bas)
+
+        elif type_element == "montagne":
+            taille = 30  # Taille légèrement réduite
+            gauche = x
+            haut = y
+            droite = x + taille * 1.5
+            bas = y + taille
+            return (gauche, haut, droite, bas)
 
         else:
-            print(f"Erreur : type d'élément inconnu {element_type}.")
+            print(f"Erreur : type d'élément inconnu '{type_element}'.")
             return None
 
-    def create_river(self):
-        self.builder.create_sine_wave_river(0, 200, 30, 70, 0.009, "horizontal")
-        self.builder.create_sine_wave_river(900, 265, 30, 70, 0.02, "vertical")
 
-    def generate_river_polygon(self, start_x, start_y, river_width, amplitude, frequency, orientation="horizontal"):
+    def creer_riviere(self):
+        self.construction.creer_riviere_sinusoidale(0, 200, 30, 70, 0.009, "horizontal")
+        self.construction.creer_riviere_sinusoidale(900, 265, 30, 70, 0.02, "vertical")
+
+    def generer_polygone_riviere(self, start_x, start_y, riviere_width, amplitude, frequency, orientation="horizontal"):
         """
         Génère un polygone représentant une rivière et l'ajoute à self.river_polygon.
         """
-        river_path = []
+        riviere_chemin = []
 
         if orientation == "horizontal":
             # Générer la partie supérieure du polygone
-            for x in range(start_x, self.canvas_width, 5):
+            for x in range(start_x, self.largeur_canvas, 5):
                 y = start_y + amplitude * math.sin(frequency * x)
-                river_path.append((x, y - river_width / 2))
+                riviere_chemin.append((x, y - riviere_width / 2))
             # Générer la partie inférieure du polygone
-            for x in reversed(range(start_x, self.canvas_width, 5)):
+            for x in reversed(range(start_x, self.largeur_canvas, 5)):
                 y = start_y + amplitude * math.sin(frequency * x)
-                river_path.append((x, y + river_width / 2))
+                riviere_chemin.append((x, y + riviere_width / 2))
         elif orientation == "vertical":
             # Générer la partie gauche du polygone
-            for y in range(start_y, self.canvas_height, 5):
+            for y in range(start_y, self.hauteur_canvas, 5):
                 x = start_x + amplitude * math.sin(frequency * y)
-                river_path.append((x - river_width / 2, y))
+                riviere_chemin.append((x - riviere_width / 2, y))
             # Générer la partie droite du polygone
-            for y in reversed(range(start_y, self.canvas_height, 5)):
+            for y in reversed(range(start_y, self.hauteur_canvas, 5)):
                 x = start_x + amplitude * math.sin(frequency * y)
-                river_path.append((x + river_width / 2, y))
+                riviere_chemin.append((x + riviere_width / 2, y))
 
         # Ajouter le polygone complet à la liste
-        self.river_polygon.append(river_path)
+        self.polygone_riviere.append(riviere_chemin)
 
 
-    def make_village_interactive(self, village_id, village_index):
-        self.canvas.tag_bind(village_id, "<Enter>", lambda e: self.on_village_hover(e, enter=True))
-        self.canvas.tag_bind(village_id, "<Leave>", lambda e: self.on_village_hover(e, enter=False))
+    def rendre_village_interactive(self, village_id, village_index):
+        self.canvas.tag_bind(village_id, "<Enter>", lambda e: self.survol_village(e, entrer=True))
+        self.canvas.tag_bind(village_id, "<Leave>", lambda e: self.survol_village(e, entrer=False))
         self.canvas.tag_bind(village_id, "<ButtonPress-1>", lambda e: self.on_village_click(village_index))
 
-    def on_village_hover(self, event, enter):
-        cursor_style = "hand2" if enter else ""
-        self.canvas.config(cursor=cursor_style)
+    def survol_village(self, event, entrer):
+        """
+        Change le style du curseur lorsque l'utilisateur survole un village.
+        """
+        style_curseur = "hand2" if entrer else ""
+        self.canvas.config(cursor=style_curseur)
+
 
     def fermer_village(self, village_index):
         if village_index in self.villages_ouverts:
@@ -323,15 +339,5 @@ class Fief:
             self.villages_accessibles[village_index] = True
             village_id = self.village_ids[village_index]
             self.canvas.itemconfig(village_id, fill="grey")
-            self.make_village_interactive(village_id, village_index)
+            self.rendre_village_interactive(village_id, village_index)
 
-    def draw_debug_bounding_boxes(self, positions, element_type):
-        """Dessine les bounding boxes pour le débogage."""
-        for x, y, _ in positions:
-            bounding_box = self.get_element_bounding_box(x, y, element_type)
-            if bounding_box:
-                self.canvas.create_rectangle(
-                    bounding_box[0], bounding_box[1],
-                    bounding_box[2], bounding_box[3],
-                    outline="red", dash=(4, 2)
-                )

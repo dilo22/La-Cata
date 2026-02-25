@@ -3,7 +3,7 @@ class GraphiqueInterface:
     def __init__(self) -> None:
         pass
 
-    def creer_fenetre(self, titre: str, longueur: int, largeur: int, chemin_logo: str) -> any:
+    def creer_fenetre(self, titre: str, longueur: int, largeur: int) -> any:
         # On crée une exception si on n'a pas implementé la fonction creer_fenetre
         raise Exception("fonction creer_fenetre n'est pas implementé")
 
@@ -38,7 +38,7 @@ class GraphiqueInterface:
         # On crée une exception si on n'a pas implementé la fonction creer_image
         raise Exception("fonction creer_image n'est pas implementé ! ! !")
     
-    def _creer_image(self,image_path: str, width: int = None, height: int = None, master=None):
+    def _creer_image(self,image_chemin: str, width: int = None, height: int = None, master=None):
         # On crée une exception si on n'a pas implementé la fonction creer_image
         raise Exception("fonction _creer_image n'est pas implementé ! ! !")
 

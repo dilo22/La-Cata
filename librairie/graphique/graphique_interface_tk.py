@@ -8,7 +8,7 @@ class GraphiqueInterfaceTk(GraphiqueInterface):
     def __init__(self) -> None:
         super().__init__()
 
-    def creer_fenetre(self, titre: str, longueur: int, largeur: int, chemin_logo: str):
+    def creer_fenetre(self, titre: str, longueur: int, largeur: int):
         """
         Création d'une fenêtre.
 
@@ -28,8 +28,7 @@ class GraphiqueInterfaceTk(GraphiqueInterface):
         longueur = str(longueur)
         largeur = str(largeur)
         fenetre.geometry(longueur + "x" + largeur)
-        fenetre.iconbitmap(chemin_logo)
-
+        
         return fenetre
 
     def creer_frame(self, fenetre: tk.Tk, bg: str = None, width: int = None, height: int = None):
@@ -181,23 +180,23 @@ class GraphiqueInterfaceTk(GraphiqueInterface):
 
         return image
     
-    def _creer_image(self,image_path: str, width: int = None, height: int = None, master=None):
+    def _creer_image(self,image_chemin: str, width: int = None, height: int = None, master=None):
         """
         Charge une image, la redimensionne et la convertit en objet ImageTk.PhotoImage.
 
-        :param image_path: Chemin vers le fichier image.
+        :param image_chemin: Chemin vers le fichier image.
         :param width: Largeur souhaitée de l'image.
         :param height: Hauteur souhaitée de l'image.
         :param master: Widget parent (optionnel).
         :return: ImageTk.PhotoImage ou None en cas d'erreur.
         """
         try:
-            pil_image = Image.open(image_path)
+            pil_image = Image.open(image_chemin)
             pil_image = pil_image.resize((width, height), Image.LANCZOS)
             tk_image = ImageTk.PhotoImage(pil_image, master=master)
             return tk_image
         except Exception as e:
-            print(f"Erreur lors du chargement de l'image '{image_path}': {e}")
+            print(f"Erreur lors du chargement de l'image '{image_chemin}': {e}")
             return None
 
     def creer_canvas(self, fenetre, bg: str = None, width: int = None, height: int = None):

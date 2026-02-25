@@ -1,9 +1,10 @@
-def is_in_forbidden_area(x, y, element_width, element_height):
+
+def est_dans_zone_interdite(x, y, largeur_element, hauteur_element):
     """
     Vérifie si un élément se trouve dans une zone interdite (rivière horizontale ou verticale).
     """
     # Liste des points horizontaux
-    horizontal_forbidden_zones  = [
+    zones_interdites_horizontales  = [
         {"x": 0, "y": 200.0, "width_x": 30, "width_y": 230.0},
         {"x": 5, "y": 203.15, "width_x": 35, "width_y": 233.15},
         {"x": 10, "y": 206.29, "width_x": 40, "width_y": 236.29},
@@ -286,7 +287,7 @@ def is_in_forbidden_area(x, y, element_width, element_height):
         {"x": 1395, "y": 199.20, "width_x": 1425, "width_y": 229.20}]
 
     # Liste des points verticaux
-    vertical_forbidden_zones = [
+    zones_interdites_verticales  = [
         {"x": 841.74, "y": 265, "width_x": 871.74, "width_y": 295},
         {"x": 850.61, "y": 275, "width_x": 880.61, "width_y": 305},
         {"x": 861.45, "y": 285, "width_x": 891.45, "width_y": 315},
@@ -338,12 +339,12 @@ def is_in_forbidden_area(x, y, element_width, element_height):
         {"x": 950.60, "y": 745, "width_x": 980.60, "width_y": 775}]
 
     # Vérification des zones horizontales
-    for zone in horizontal_forbidden_zones:
+    for zone in zones_interdites_horizontales:
         if zone["x"] <= x <= zone["width_x"] and zone["y"] <= y <= zone["width_y"]:
             return True
 
     # Vérification des zones verticales
-    for zone in vertical_forbidden_zones:
+    for zone in zones_interdites_verticales :
         if zone["x"] <= x <= zone["width_x"] and zone["y"] <= y <= zone["width_y"]:
             return True
 

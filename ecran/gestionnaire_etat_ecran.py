@@ -1,4 +1,5 @@
 from enums.ecran_etat_enum import EcranEtat
+import tkinter as tk
 
 class GestionnaireEtatEcran:
     def __init__(self):
@@ -19,12 +20,18 @@ class GestionnaireEtatEcran:
 
     def afficher_etat(self):
         """Affiche l'état actuel en utilisant l'écran associé."""
-        vue = self.ecrans.get(self.get_etat())
+        etat_actuel = self.get_etat()
+        vue = self.ecrans.get(etat_actuel)
+
+        if vue is None:
+            print(f"Problème : Aucun écran trouvé pour l'état {etat_actuel}. Réinitialisation vers MENU...")
+            self.set_etat(EcranEtat.MENU)
+            vue = self.ecrans.get(EcranEtat.MENU)
+
         if vue:
-            # Cacher toutes les fenêtres actives
-            for ecran in self.ecrans.values():
-                if hasattr(ecran, "fenetre") and ecran.fenetre and ecran.fenetre.winfo_exists():
-                    ecran.fenetre.withdraw()
-            # Afficher l'écran actuel
+            print(f"Affichage de l'écran : {etat_actuel}")
             vue.initialiser_interface()
             vue.afficher()
+        else:
+            print("Impossible d'afficher un écran même après réinitialisation.")
+

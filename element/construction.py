@@ -1,370 +1,293 @@
 import math
 
-class ElementBuilder:
+class Construction:
     def __init__(self, canvas):
         self.canvas = canvas
-        self.river_polygon = []
+        self.polygone_riviere = []
 
-    def create_field(self):
-        tile_size = 50
-        for row in range(int(500 / tile_size)):
-            for col in range(int(1400 / tile_size)):
-                x = col * tile_size
-                y = row * tile_size
-                self.canvas.create_rectangle(x, y, x + tile_size, y + tile_size, fill="lightgreen", outline="")
+    def creer_champ(self):
+        taille_tile = 50
+        for ligne in range(int(500 / taille_tile)):
+            for colonne in range(int(1400 / taille_tile)):
+                x = colonne * taille_tile
+                y = ligne * taille_tile
+                self.canvas.create_rectangle(x, y, x + taille_tile, y + taille_tile, fill="lightgreen", outline="")
 
-    def create_castle_village(self, x, y, accessible=True, fill="gray"):
-        base = self.canvas.create_rectangle(x, y, x + 60, y + 45, fill="gray", outline="black")
+    def creer_village_chateau(self, x, y, accessible=True, couleur="gray"):
+        base = self.canvas.create_rectangle(x, y, x + 60, y + 45, fill=couleur, outline="black")
         if not accessible:
             self.canvas.itemconfig(base, fill="darkgray")
-        tower_left = self.canvas.create_rectangle(x - 8, y - 15, x + 8, y, fill="dimgray", outline="black")
-        tower_right = self.canvas.create_rectangle(x + 52, y - 15, x + 68, y, fill="dimgray", outline="black")
-        flag_line = self.canvas.create_line(x + 30, y - 15, x + 30, y - 30, fill="black", width=2)
-        flag = self.canvas.create_polygon(x + 30, y - 30, x + 45, y - 22, x + 30, y - 15, fill="red", outline="black")
+        tour_gauche = self.canvas.create_rectangle(x - 8, y - 15, x + 8, y, fill="dimgray", outline="black")
+        tour_droite = self.canvas.create_rectangle(x + 52, y - 15, x + 68, y, fill="dimgray", outline="black")
+        ligne_drapeau = self.canvas.create_line(x + 30, y - 15, x + 30, y - 30, fill="black", width=2)
+        drapeau = self.canvas.create_polygon(x + 30, y - 30, x + 45, y - 22, x + 30, y - 15, fill="red", outline="black")
         return base
 
-    def generate_river_polygon(self, start_x, start_y, river_width, amplitude, frequency, orientation):
-        """Génère les points d'un polygone pour représenter la rivière."""
-        river_path = []
+    def generer_polygone_riviere(self, depart_x, depart_y, largeur_riviere, amplitude, frequence, orientation):
+        chemin_riviere = []
 
         if orientation == "horizontal":
-            for x in range(start_x, 1400, 5):
-                y = start_y + amplitude * math.sin(frequency * x)
-                river_path.append((x, y))
-            
-            # Génération du polygone en tenant compte de la largeur
-            for x in range(start_x, 1400, 5):
-                y = start_y + amplitude * math.sin(frequency * x) + river_width
-                river_path.append((x, y))
+            for x in range(depart_x, 1400, 5):
+                y = depart_y + amplitude * math.sin(frequence * x)
+                chemin_riviere.append((x, y))
+            for x in range(depart_x, 1400, 5):
+                y = depart_y + amplitude * math.sin(frequence * x) + largeur_riviere
+                chemin_riviere.append((x, y))
         else:
-            for y in range(start_y, 750, 10):
-                x = start_x + amplitude * math.sin(frequency * y)
-                river_path.append((x, y))
-            
-            # Génération du polygone en tenant compte de la largeur
-            for y in range(start_y, 750, 10):
-                x = start_x + amplitude * math.sin(frequency * y) + river_width
-                river_path.append((x, y))
+            for y in range(depart_y, 750, 10):
+                x = depart_x + amplitude * math.sin(frequence * y)
+                chemin_riviere.append((x, y))
+            for y in range(depart_y, 750, 10):
+                x = depart_x + amplitude * math.sin(frequence * y) + largeur_riviere
+                chemin_riviere.append((x, y))
 
-        # Fermez le polygone
-        river_path.append(river_path[0])
+        chemin_riviere.append(chemin_riviere[0])
+        self.polygone_riviere = chemin_riviere
+        return chemin_riviere
 
-        # Stockez le polygone dans l'attribut
-        self.river_polygon = river_path
-        return river_path
-    #def create_sine_wave_river(self, start_x, start_y, river_width, amplitude, frequency, orientation="horizontal"):
-    def create_sine_wave_river(self, start_x, start_y, river_width, amplitude, frequency, orientation):
-        """Crée une rivière sinusoïdale avec une largeur définie."""
-        river_path_top = []
-        river_path_bottom = []
-
-        if orientation == "horizontal":
-            for x in range(start_x, 1400, 5):
-                y = start_y + amplitude * math.sin(frequency * x)
-                #print("horizontal -> x= ",x,"y= ",y,"largeur x = ",x+river_width,"largeur y = ",y+river_width)
-                river_path_top.append((x, y - river_width // 2))
-                river_path_bottom.append((x, y + river_width // 2))
-        else:
-            for y in range(start_y, 750, 10):
-                x = start_x + amplitude * math.sin(frequency * y)
-                #print("vertical -> x= ",x,"y= ",y,"largeur x = ",x+river_width,"largeur y = ",y+river_width)
-                river_path_top.append((x - river_width // 2, y))
-                river_path_bottom.append((x + river_width // 2, y))
-
-        # Construire un polygone fermé pour la rivière
-        river_polygon = river_path_top + river_path_bottom[::-1]
-
-        # Dessiner le polygone de la rivière
-        self.canvas.create_polygon(river_polygon, fill="deepskyblue", outline="")
-        
-        # Stocker les coordonnées du polygone pour les tests de collision
-        self.river_polygon = river_polygon
-
-
-
-
-    def add_multiple_trees(self, positions):
-        for x, y in positions:
-            self.create_trees(x, y)
     
-    def add_multiple_mountains(self, positions):
+    def creer_riviere_sinusoidale(self, depart_x, depart_y, largeur_riviere, amplitude, frequence, orientation):
+        chemin_riviere_haut = []
+        chemin_riviere_bas = []
+
+        if orientation == "horizontal":
+            for x in range(depart_x, 1400, 5):
+                y = depart_y + amplitude * math.sin(frequence * x)
+                chemin_riviere_haut.append((x, y - largeur_riviere // 2))
+                chemin_riviere_bas.append((x, y + largeur_riviere // 2))
+        else:
+            for y in range(depart_y, 750, 10):
+                x = depart_x + amplitude * math.sin(frequence * y)
+                chemin_riviere_haut.append((x - largeur_riviere // 2, y))
+                chemin_riviere_bas.append((x + largeur_riviere // 2, y))
+
+        polygone_riviere = chemin_riviere_haut + chemin_riviere_bas[::-1]
+        self.canvas.create_polygon(polygone_riviere, fill="deepskyblue", outline="")
+        self.polygone_riviere = polygone_riviere
+
+
+
+
+    def ajouter_arbres(self, positions):
         for x, y in positions:
-            self.create_mountains(x, y)
+            self.creer_arbres(x, y)
 
-    def create_trees(self, x, y):
-        foliage_size = 30
+    def ajouter_montagnes(self, positions):
+        for x, y in positions:
+            self.creer_montagnes(x, y)
+
+    def creer_arbres(self, x, y):
+        taille_feuillage = 30
         self.canvas.create_rectangle(x + 8, y + 20, x + 18, y + 40, fill="saddlebrown", outline="")
-        self.canvas.create_oval(x - foliage_size // 2 + 13, y - foliage_size + 20,
-                        x + foliage_size // 2 + 13, y + 20, fill="green", outline="")
+        self.canvas.create_oval(x - taille_feuillage // 2 + 13, y - taille_feuillage + 20,
+                        x + taille_feuillage // 2 + 13, y + 20, fill="green", outline="")
 
-    def create_mountains(self, x, y, size=40):
+    def creer_montagnes(self, x, y, size=40):
         self.canvas.create_polygon(x, y + size, x + size, y, x + 2 * size, y + size, fill="saddlebrown", outline="black")
 
 
-    def create_castle(self, x, y):
-        # Position x, y est le coin inférieur gauche du château
+    def creer_chateau(self, x, y):
+        largeur_base = 150
+        hauteur_base = 60
+        self.canvas.create_rectangle(x, y - hauteur_base, x + largeur_base, y, fill="#D3D3D3", outline="black")
 
-        # Base du château
-        castle_base_width = 150  # réduit de 200 à 150
-        castle_base_height = 60  # réduit de 80 à 60
-        self.canvas.create_rectangle(x, y - castle_base_height, x + castle_base_width, y, fill="#D3D3D3", outline="black")
+        largeur_mur = 120
+        hauteur_mur = 45
+        x_mur = x + (largeur_base - largeur_mur) / 2
+        y_mur = y - hauteur_base - hauteur_mur
+        self.canvas.create_rectangle(x_mur, y_mur, x_mur + largeur_mur, y_mur + hauteur_mur, fill="#A9A9A9", outline="black")
 
-        # Mur central avec créneaux
-        wall_width = 120  # réduit de 170 à 120
-        wall_height = 45  # réduit de 60 à 45
-        wall_x = x + (castle_base_width - wall_width) / 2
-        wall_y = y - castle_base_height - wall_height
-        self.canvas.create_rectangle(wall_x, wall_y, wall_x + wall_width, wall_y + wall_height, fill="#A9A9A9", outline="black")
+        largeur_tour_centrale = 30
+        hauteur_tour_centrale = 60
+        x_tour_centrale = x_mur + (largeur_mur - largeur_tour_centrale) / 2
+        y_tour_centrale = y_mur - hauteur_tour_centrale
+        self.canvas.create_rectangle(x_tour_centrale, y_tour_centrale, x_tour_centrale + largeur_tour_centrale, y_tour_centrale + hauteur_tour_centrale, fill="#808080", outline="black")
 
-        # Tour centrale
-        center_tower_width = 30  # réduit de 40 à 30
-        center_tower_height = 60  # réduit de 80 à 60
-        center_tower_x = wall_x + (wall_width - center_tower_width) / 2
-        center_tower_y = wall_y - center_tower_height
-        self.canvas.create_rectangle(center_tower_x, center_tower_y, center_tower_x + center_tower_width, center_tower_y + center_tower_height, fill="#808080", outline="black")
+        largeur_creneau = 17
+        hauteur_creneau = 8
+        for i in range(0, int(largeur_mur), largeur_creneau + 9):
+            self.canvas.create_rectangle(x_mur + i, y_mur - hauteur_creneau, x_mur + i + largeur_creneau, y_mur, fill="#A9A9A9", outline="black")
 
-        # Créneaux du mur central
-        crenel_width = 17  # réduit de 20 à 15
-        crenel_height = 8  # réduit de 10 à 8
-        for i in range(0, wall_width, crenel_width + 9):
-            self.canvas.create_rectangle(wall_x + i, wall_y - crenel_height, wall_x + i + crenel_width, wall_y, fill="#A9A9A9", outline="black")
-
-        # Toit de la tour centrale
-        roof_height = 15  # réduit de 20 à 15
+        hauteur_toit = 15
         self.canvas.create_polygon(
-            center_tower_x, center_tower_y,
-            center_tower_x + center_tower_width, center_tower_y,
-            center_tower_x + center_tower_width / 2, center_tower_y - roof_height,
+            x_tour_centrale, y_tour_centrale,
+            x_tour_centrale + largeur_tour_centrale, y_tour_centrale,
+            x_tour_centrale + largeur_tour_centrale / 2, y_tour_centrale - hauteur_toit,
             fill="#FFA500", outline="black"
         )
 
-        # Tours latérales
-        side_tower_width = 22  # réduit de 30 à 22
-        side_tower_height = 75  # réduit de 100 à 75
-        left_tower_x = x -22
-        right_tower_x = x + castle_base_width  - side_tower_width +22
-        left_tower_y = y - side_tower_height
-        right_tower_y = y - side_tower_height
+        largeur_tour_laterale = 22
+        hauteur_tour_laterale = 75
+        x_tour_gauche = x - 22
+        x_tour_droite = x + largeur_base - largeur_tour_laterale + 22
+        y_tour_gauche = y - hauteur_tour_laterale
+        y_tour_droite = y - hauteur_tour_laterale
 
-        # Créer les deux tours latérales
-        self.canvas.create_rectangle(left_tower_x, left_tower_y, left_tower_x + side_tower_width, y, fill="#808080", outline="black")
-        self.canvas.create_rectangle(right_tower_x, right_tower_y, right_tower_x + side_tower_width, y, fill="#808080", outline="black")
+        self.canvas.create_rectangle(x_tour_gauche, y_tour_gauche, x_tour_gauche + largeur_tour_laterale, y, fill="#808080", outline="black")
+        self.canvas.create_rectangle(x_tour_droite, y_tour_droite, x_tour_droite + largeur_tour_laterale, y, fill="#808080", outline="black")
 
-        # Toits des tours latérales
-        for tower_x in [left_tower_x, right_tower_x]:
+        for x_tour in [x_tour_gauche, x_tour_droite]:
             self.canvas.create_polygon(
-                tower_x, left_tower_y,
-                tower_x + side_tower_width, left_tower_y,
-                tower_x + side_tower_width / 2, left_tower_y - roof_height,
+                x_tour, y_tour_gauche,
+                x_tour + largeur_tour_laterale, y_tour_gauche,
+                x_tour + largeur_tour_laterale / 2, y_tour_gauche - hauteur_toit,
                 fill="#FFA500", outline="black"
             )
 
-        # Drapeaux au sommet des toits des tours
-        flag_height = 15  
-        flag_width = 8  
+        hauteur_drapeau = 15
+        largeur_drapeau = 8
 
-        # Drapeau de la tour centrale
-        center_flag_pole_x = center_tower_x + center_tower_width / 2
-        center_flag_pole_y = center_tower_y - roof_height
-        self.canvas.create_line(center_flag_pole_x, center_flag_pole_y, center_flag_pole_x, center_flag_pole_y - flag_height, fill="black", width=1)
+        x_poteau_centre = x_tour_centrale + largeur_tour_centrale / 2
+        y_poteau_centre = y_tour_centrale - hauteur_toit
+        self.canvas.create_line(x_poteau_centre, y_poteau_centre, x_poteau_centre, y_poteau_centre - hauteur_drapeau, fill="black", width=1)
         self.canvas.create_polygon(
-            center_flag_pole_x, center_flag_pole_y - flag_height,
-            center_flag_pole_x + flag_width, center_flag_pole_y - flag_height + 5,
-            center_flag_pole_x, center_flag_pole_y - flag_height + 10,
+            x_poteau_centre, y_poteau_centre - hauteur_drapeau,
+            x_poteau_centre + largeur_drapeau, y_poteau_centre - hauteur_drapeau + 5,
+            x_poteau_centre, y_poteau_centre - hauteur_drapeau + 10,
             fill="red", outline="black"
         )
 
-        # Drapeaux pour les tours latérales
-        for tower_x in [left_tower_x + side_tower_width / 2, right_tower_x + side_tower_width / 2]:
-            flag_pole_y = left_tower_y - roof_height 
-            self.canvas.create_line(tower_x, flag_pole_y, tower_x, flag_pole_y - flag_height, fill="black", width=1)
+        for x_tour in [x_tour_gauche + largeur_tour_laterale / 2, x_tour_droite + largeur_tour_laterale / 2]:
+            y_poteau = y_tour_gauche - hauteur_toit
+            self.canvas.create_line(x_tour, y_poteau, x_tour, y_poteau - hauteur_drapeau, fill="black", width=1)
             self.canvas.create_polygon(
-                tower_x, flag_pole_y - flag_height,
-                tower_x + flag_width, flag_pole_y - flag_height + 5,
-                tower_x, flag_pole_y - flag_height + 10,
+                x_tour, y_poteau - hauteur_drapeau,
+                x_tour + largeur_drapeau, y_poteau - hauteur_drapeau + 5,
+                x_tour, y_poteau - hauteur_drapeau + 10,
                 fill="red", outline="black"
             )
 
-        # Détails supplémentaires : porte principale
-        door_width = 20  # réduit de 30 à 20
-        door_height = 40  # réduit de 50 à 40
-        door_x = x + castle_base_width / 2 - door_width / 2
-        door_y = y - door_height
-        self.canvas.create_rectangle(door_x, door_y, door_x + door_width, y, fill="#373334", outline="#373334")
-        arc_radius = door_width / 2
-        self.canvas.create_arc(door_x, door_y - arc_radius, door_x + door_width, door_y + arc_radius, start=0, extent=180, fill="#373334", outline="#654321")
+        largeur_porte = 20
+        hauteur_porte = 40
+        x_porte = x + largeur_base / 2 - largeur_porte / 2
+        y_porte = y - hauteur_porte
+        self.canvas.create_rectangle(x_porte, y_porte, x_porte + largeur_porte, y, fill="#373334", outline="#373334")
+        rayon_arc = largeur_porte / 2
+        self.canvas.create_arc(x_porte, y_porte - rayon_arc, x_porte + largeur_porte, y_porte + rayon_arc, start=0, extent=180, fill="#373334", outline="#654321")
 
-        # Fenêtres à gauche et à droite de la porte
-        window_width = 12  # réduit de 15 à 12
-        window_height = 15  # réduit de 20 à 15
-        window_arc_radius = window_width / 2
+        largeur_fenetre = 12
+        hauteur_fenetre = 15
+        rayon_arc_fenetre = largeur_fenetre / 2
 
-        # Fenêtre à gauche de la porte
-        left_window_x = door_x - 35
-        left_window_y = door_y - window_height + 5
-        self.canvas.create_rectangle(left_window_x, left_window_y, left_window_x + window_width, door_y, fill="#373334", outline="#373334")
-        self.canvas.create_arc(left_window_x, left_window_y - window_arc_radius, left_window_x + window_width, left_window_y + window_arc_radius, start=0, extent=180, fill="#373334", outline="#373334")
+        x_fenetre_gauche = x_porte - 35
+        y_fenetre_gauche = y_porte - hauteur_fenetre + 5
+        self.canvas.create_rectangle(x_fenetre_gauche, y_fenetre_gauche, x_fenetre_gauche + largeur_fenetre, y_porte, fill="#373334", outline="#373334")
+        self.canvas.create_arc(x_fenetre_gauche, y_fenetre_gauche - rayon_arc_fenetre, x_fenetre_gauche + largeur_fenetre, y_fenetre_gauche + rayon_arc_fenetre, start=0, extent=180, fill="#373334", outline="#373334")
 
-        # Fenêtre à droite de la porte
-        right_window_x = door_x + door_width + 25
-        right_window_y = door_y - window_height + 5
-        self.canvas.create_rectangle(right_window_x, right_window_y, right_window_x + window_width, door_y, fill="#373334", outline="#373334")
-        self.canvas.create_arc(right_window_x, right_window_y - window_arc_radius, right_window_x + window_width, right_window_y + window_arc_radius, start=0, extent=180, fill="#373334", outline="#373334")
+        x_fenetre_droite = x_porte + largeur_porte + 25
+        y_fenetre_droite = y_porte - hauteur_fenetre + 5
+        self.canvas.create_rectangle(x_fenetre_droite, y_fenetre_droite, x_fenetre_droite + largeur_fenetre, y_porte, fill="#373334", outline="#373334")
+        self.canvas.create_arc(x_fenetre_droite, y_fenetre_droite - rayon_arc_fenetre, x_fenetre_droite + largeur_fenetre, y_fenetre_droite + rayon_arc_fenetre, start=0, extent=180, fill="#373334", outline="#373334")
 
-        # Fenêtre centrale sur le mur central
-        center_window_width = 15  # réduit de 20 à 15
-        center_window_height = 18  # réduit de 25 à 18
-        center_window_arc_radius = center_window_width / 2
+        largeur_fenetre_centrale = 15
+        hauteur_fenetre_centrale = 18
+        rayon_arc_fenetre_centrale = largeur_fenetre_centrale / 2
 
-        # Positionner la fenêtre centrale au milieu du mur central
-        center_window_x = wall_x + (wall_width - center_window_width) / 2
-        center_window_y = wall_y + (wall_height - center_window_height) / 2
+        x_fenetre_centrale = x_mur + (largeur_mur - largeur_fenetre_centrale) / 2
+        y_fenetre_centrale = y_mur + (hauteur_mur - hauteur_fenetre_centrale) / 2
 
-        # Dessiner la fenêtre centrale sur le mur central
-        self.canvas.create_rectangle(center_window_x, center_window_y, center_window_x + center_window_width, center_window_y + center_window_height, fill="#373334", outline="#373334")
-        self.canvas.create_arc(center_window_x, center_window_y - center_window_arc_radius, center_window_x + center_window_width, center_window_y + center_window_arc_radius, start=0, extent=180, fill="#373334", outline="#373334")
-    def create_church(self, x, y):
+        self.canvas.create_rectangle(x_fenetre_centrale, y_fenetre_centrale, x_fenetre_centrale + largeur_fenetre_centrale, y_fenetre_centrale + hauteur_fenetre_centrale, fill="#373334", outline="#373334")
+        self.canvas.create_arc(x_fenetre_centrale, y_fenetre_centrale - rayon_arc_fenetre_centrale, x_fenetre_centrale + largeur_fenetre_centrale, y_fenetre_centrale + rayon_arc_fenetre_centrale, start=0, extent=180, fill="#373334", outline="#373334")
+    
+    def creer_eglise(self, x, y):
         # Base principale de l'église
-        church_width = 100
-        church_height = 120
-        self.canvas.create_rectangle(x, y, x + church_width, y + church_height, fill="#d3d3d3", outline="black", width=2)
+        largeur_eglise = 100
+        hauteur_eglise = 120
+        self.canvas.create_rectangle(x, y, x + largeur_eglise, y + hauteur_eglise, fill="#d3d3d3", outline="black", width=2)
 
         # Trapèze gauche
         self.canvas.create_polygon(
-            x-50, y+90,  # haut à gauche
-            x, y+40,  # haut à droite
-            x, y+120,  # bas à droite
-            x-50, y+120,  # bas à gauche
+            x - 50, y + 90,
+            x, y + 40,
+            x, y + 120,
+            x - 50, y + 120,
             fill="#d3d3d3", outline="black", width=2
         )
 
         # Trapèze droit
         self.canvas.create_polygon(
-            x+100, y+40,  # haut à gauche
-            x+150, y+90,  # haut à droite
-            x+150, y+120,  # bas à droite
-            x+100, y+120,  # bas à gauche
+            x + 100, y + 40,
+            x + 150, y + 90,
+            x + 150, y + 120,
+            x + 100, y + 120,
             fill="#d3d3d3", outline="black", width=2
         )
 
         # Toits inclinés des extensions latérales
-        self.canvas.create_polygon(x-50, y+90,
-                                   x-50, y+100,
-                                   x, y+50,
-                                   x,y+40, 
-                                   fill="#A0522D", outline="black", width=2)
-        
-        self.canvas.create_polygon(x+100, y+40,
-                                   x+100, y+50,
-                                   x+150, y+100,
-                                   x+150,y+90,
-                                   fill="#A0522D", outline="black", width=2)
+        self.canvas.create_polygon(x - 50, y + 90, x - 50, y + 100, x, y + 50, x, y + 40, fill="#A0522D", outline="black", width=2)
+        self.canvas.create_polygon(x + 100, y + 40, x + 100, y + 50, x + 150, y + 100, x + 150, y + 90, fill="#A0522D", outline="black", width=2)
 
         # Toit principal en triangle
-        roof_height = 30
-        triangle_top_x = x + church_width / 2
-        triangle_top_y = y - roof_height
+        hauteur_toit = 30
+        sommet_triangle_x = x + largeur_eglise / 2
+        sommet_triangle_y = y - hauteur_toit
         self.canvas.create_polygon(
             x, y,
-            x + church_width, y,
-            triangle_top_x, triangle_top_y,
+            x + largeur_eglise, y,
+            sommet_triangle_x, sommet_triangle_y,
             fill="#A0522D", outline="black", width=2
         )
 
         # Croix dorée au sommet du toit
-        cross_height = 20
-        cross_bar_length = 10
-        cross_x = triangle_top_x
-        cross_y = triangle_top_y - cross_height
-        self.canvas.create_line(cross_x, cross_y, cross_x, triangle_top_y, fill="gold", width=3)
-        self.canvas.create_line(cross_x - cross_bar_length / 2, cross_y + cross_height / 4, cross_x + cross_bar_length / 2, cross_y + cross_height / 4, fill="gold", width=3)
+        hauteur_croix = 20
+        longueur_barre_croix = 10
+        centre_croix_x = sommet_triangle_x
+        centre_croix_y = sommet_triangle_y - hauteur_croix
+        self.canvas.create_line(centre_croix_x, centre_croix_y, centre_croix_x, sommet_triangle_y, fill="gold", width=3)
+        self.canvas.create_line(
+            centre_croix_x - longueur_barre_croix / 2, centre_croix_y + hauteur_croix / 4,
+            centre_croix_x + longueur_barre_croix / 2, centre_croix_y + hauteur_croix / 4,
+            fill="gold", width=3
+        )
 
         # Dimensions et position de la porte
-        door_width = 30
-        door_height = 50
-        door_x = x + church_width / 2 - door_width / 2
-        door_y = y + church_height - door_height
-
-        # Dessiner la partie inférieure de la porte (rectangle)
-        self.canvas.create_rectangle(
-            door_x, door_y,
-            door_x + door_width, y + church_height,
-            fill="#A0522D", outline="#A0522D"
-        )
-
-        # Dessiner la partie supérieure de la porte (arc)
-        arc_radius = door_width / 2
-        self.canvas.create_arc(
-            door_x, door_y - arc_radius,
-            door_x + door_width, door_y + arc_radius,
-            start=0, extent=180, fill="#A0522D", outline="#A0522D"
-        )
-
-        # Ajouter une ligne centrale plus foncée pour la division de la porte
-        self.canvas.create_line(
-            door_x + door_width / 2, door_y-15,
-            door_x + door_width / 2, y + church_height,
-            fill="saddlebrown", width=2
-        )
+        largeur_porte = 30
+        hauteur_porte = 50
+        x_porte = x + largeur_eglise / 2 - largeur_porte / 2
+        y_porte = y + hauteur_eglise - hauteur_porte
+        self.canvas.create_rectangle(x_porte, y_porte, x_porte + largeur_porte, y + hauteur_eglise, fill="#A0522D", outline="#A0522D")
+        rayon_arc = largeur_porte / 2
+        self.canvas.create_arc(x_porte, y_porte - rayon_arc, x_porte + largeur_porte, y_porte + rayon_arc, start=0, extent=180, fill="#A0522D", outline="#A0522D")
+        self.canvas.create_line(x_porte + largeur_porte / 2, y_porte - 15, x_porte + largeur_porte / 2, y + hauteur_eglise, fill="saddlebrown", width=2)
 
         # Fenêtre ronde au-dessus de la porte
-        window_radius = 15
-        window_center_x = x + church_width / 2
-        window_center_y = y + 30
+        rayon_fenetre = 15
+        centre_fenetre_x = x + largeur_eglise / 2
+        centre_fenetre_y = y + 30
         self.canvas.create_oval(
-            window_center_x - window_radius, window_center_y - window_radius,
-            window_center_x + window_radius, window_center_y + window_radius,
+            centre_fenetre_x - rayon_fenetre, centre_fenetre_y - rayon_fenetre,
+            centre_fenetre_x + rayon_fenetre, centre_fenetre_y + rayon_fenetre,
             fill="#999999", outline="#999999", width=2
         )
 
         # Fenêtres latérales dans les trapèzes
-        side_window_width = 20
-        side_window_height = 20
+        largeur_fenetre_laterale = 20
+        hauteur_fenetre_laterale = 20
+        self.canvas.create_rectangle(x - 30, y + 90, x - 30 + largeur_fenetre_laterale, y + 90 + hauteur_fenetre_laterale, fill="#999999", outline="#999999", width=2)
+        self.canvas.create_rectangle(x + 110, y + 90, x + 110 + largeur_fenetre_laterale, y + 90 + hauteur_fenetre_laterale, fill="#999999", outline="#999999", width=2)
 
-        # Fenêtre de gauche, ajustée pour être dans le trapèze gauche
-        left_window_x = x-30
-        left_window_y = y+90
-        self.canvas.create_rectangle(
-            left_window_x, left_window_y,
-            left_window_x + side_window_width, left_window_y + side_window_height,
-            fill="#999999", outline="#999999", width=2
-        )
-
-        # Fenêtre de droite, ajustée pour être dans le trapèze droit
-        right_window_x = x+110
-        right_window_y = y+90
-        self.canvas.create_rectangle(
-            right_window_x, right_window_y,
-            right_window_x + side_window_width, right_window_y + side_window_height,
-            fill="#999999", outline="#999999", width=2
-        )
-    def create_well(self,x,y):
-        # Dessin d'un puits avec un toit en trois trapèzes
-       
-
-        # Base du puits (partie inférieure) - réduite
-        self.canvas.create_rectangle(x - 40, y, x + 40, y + 45, fill="#D2691E", outline="black")  # Mur du puits
-        for i in range(3):  # Dessin des briques
+    def creer_puits(self, x, y):
+        # Base du puits
+        self.canvas.create_rectangle(x - 40, y, x + 40, y + 45, fill="#D2691E", outline="black")
+        for i in range(3):
             self.canvas.create_rectangle(x - 28 + i * 20, y + 5, x - 12 + i * 20, y + 20, fill="#FFB366", outline="black")
             self.canvas.create_rectangle(x - 28 + i * 20, y + 25, x - 12 + i * 20, y + 40, fill="#FFB366", outline="black")
 
-        # Colonnes du puits - réduites
-        self.canvas.create_rectangle(x - 35, y - 50, x - 28, y, fill="#8B4513", outline="black")  # Colonne gauche
-        self.canvas.create_rectangle(x + 28, y - 50, x + 35, y, fill="#8B4513", outline="black")  # Colonne droite
+        # Colonnes du puits
+        self.canvas.create_rectangle(x - 35, y - 50, x - 28, y, fill="#8B4513", outline="black")
+        self.canvas.create_rectangle(x + 28, y - 50, x + 35, y, fill="#8B4513", outline="black")
 
         # Toit du puits avec trois trapèzes
-        # Trapèze inférieur
         self.canvas.create_polygon(x - 40, y - 50, x + 40, y - 50, x + 30, y - 65, x - 30, y - 65, fill="#CD853F", outline="black")
-        # Trapèze du milieu
         self.canvas.create_polygon(x - 30, y - 65, x + 30, y - 65, x + 20, y - 80, x - 20, y - 80, fill="#CD853F", outline="black")
-        # Trapèze supérieur
         self.canvas.create_polygon(x - 20, y - 80, x + 20, y - 80, x + 15, y - 90, x - 15, y - 90, fill="#CD853F", outline="black")
 
-        # Corde et seau 
-        self.canvas.create_line(x, y - 50, x, y - 20, fill="black", width=2)  # Corde plus courte
-        self.canvas.create_rectangle(x - 5, y - 30, x + 5, y - 20, fill="sienna", outline="black")  # Seau plus petit
+        # Corde et seau
+        self.canvas.create_line(x, y - 50, x, y - 20, fill="black", width=2)
+        self.canvas.create_rectangle(x - 5, y - 30, x + 5, y - 20, fill="sienna", outline="black")
 
-    def create_detailed_house(self, x, y):
+
+    def creer_maison_detaillee(self, x, y):
         # Base de la maison
         self.canvas.create_rectangle(x, y, x + 100, y + 80, fill="lightgray", outline="black")
 
@@ -389,232 +312,156 @@ class ElementBuilder:
         self.canvas.create_rectangle(x + 70, y - 30, x + 80, y - 10, fill="gray", outline="black")
         self.canvas.create_line(x + 75, y - 30, x + 75, y - 40, fill="black")  # Fumée (ligne simple)
 
-    def create_mill(self, x, y):
+
+    def creer_moulin(self, x, y):
         # Centre du moulin
-        center_x, center_y = x + 30, y + 100  # Positionner le centre en fonction de la base
+        centre_x, centre_y = x + 30, y + 100
 
-        # Rayon et couleurs des cercles du centre
-        outer_radius = 15
-        middle_radius = 10
-        inner_radius = 5
+        # Rayon des cercles du centre
+        rayon_externe = 15
+        rayon_moyen = 10
+        rayon_interne = 5
 
-        # Décalage pour éloigner les rectangles des ailes du centre
-        offset_from_center = 10  
+        # Décalage pour les ailes
+        decalage_du_centre = 10  
 
-        # Dessiner le toit triangulaire en arrière-plan
-        triangle_height = 60  # Hauteur du triangle
-        triangle_base = 80    # Largeur de la base du triangle
-
-        # Points pour dessiner le triangle
-        triangle_top_x = center_x
-        triangle_top_y = center_y - 100  # Position haute du triangle par rapport au centre
-        triangle_left_x = center_x - triangle_base / 2
-        triangle_left_y = center_y
-        triangle_right_x = center_x + triangle_base / 2
-        triangle_right_y = center_y
+        # Toit triangulaire
+        hauteur_triangle = 60
+        largeur_base_triangle = 80
+        sommet_triangle_x = centre_x
+        sommet_triangle_y = centre_y - 100
+        gauche_triangle_x = centre_x - largeur_base_triangle / 2
+        gauche_triangle_y = centre_y
+        droite_triangle_x = centre_x + largeur_base_triangle / 2
+        droite_triangle_y = centre_y
 
         self.canvas.create_polygon(
-            triangle_top_x, triangle_top_y,
-            triangle_left_x, triangle_left_y,
-            triangle_right_x, triangle_right_y,
+            sommet_triangle_x, sommet_triangle_y,
+            gauche_triangle_x, gauche_triangle_y,
+            droite_triangle_x, droite_triangle_y,
             fill="#8B4513", outline="black", width=2
         )
 
-        # Dessiner la base rectangulaire du moulin sous le triangle
-        rectangle_height = 140  # Hauteur du rectangle
-        rectangle_width = triangle_base  # Largeur du rectangle, égale à la base du triangle
-
-        # Points pour dessiner le rectangle
-        rectangle_top_left_x = triangle_left_x
-        rectangle_top_left_y = triangle_left_y
-        rectangle_bottom_right_x = triangle_right_x
-        rectangle_bottom_right_y = triangle_left_y + rectangle_height
-
+        # Base rectangulaire du moulin
+        hauteur_rectangle = 140
+        largeur_rectangle = largeur_base_triangle
         self.canvas.create_rectangle(
-            rectangle_top_left_x, rectangle_top_left_y,
-            rectangle_bottom_right_x, rectangle_bottom_right_y,
+            gauche_triangle_x, gauche_triangle_y,
+            droite_triangle_x, gauche_triangle_y + hauteur_rectangle,
             fill="gray", outline="black", width=2
         )
 
-        # Dessiner la porte en bois avec des détails au centre de la base
-        door_width = 30  # Largeur de la porte
-        door_height = 60  # Hauteur de la porte
-        door_top_left_x = center_x - door_width / 2
-        door_top_left_y = rectangle_bottom_right_y - door_height
-        door_bottom_right_x = center_x + door_width / 2
-        door_bottom_right_y = rectangle_bottom_right_y
-
-        # Dessiner le rectangle principal de la porte
+        # Porte du moulin
+        largeur_porte = 30
+        hauteur_porte = 60
+        x_porte = centre_x - largeur_porte / 2
+        y_porte = gauche_triangle_y + hauteur_rectangle - hauteur_porte
         self.canvas.create_rectangle(
-            door_top_left_x, door_top_left_y,
-            door_bottom_right_x, door_bottom_right_y,
+            x_porte, y_porte,
+            x_porte + largeur_porte, gauche_triangle_y + hauteur_rectangle,
             fill="#A0522D", outline="black", width=2
         )
 
-        # Ajouter des planches verticales
-        plank_count = 2
-        plank_spacing = door_width / (plank_count + 1)
-        for i in range(1, plank_count + 1):
-            plank_x = door_top_left_x + i * plank_spacing
-            self.canvas.create_line(plank_x, door_top_left_y, plank_x, door_bottom_right_y, fill="black", width=1)
+        # Planches verticales
+        espaces_planches = largeur_porte / 3
+        for i in range(1, 3):
+            x_planches = x_porte + i * espaces_planches
+            self.canvas.create_line(x_planches, y_porte, x_planches, gauche_triangle_y + hauteur_rectangle, fill="black")
 
-        # Ajouter des barres horizontales pour structurer la porte
-        bar_height = 5  # Hauteur des barres horizontales
+        # Barres horizontales
         self.canvas.create_rectangle(
-            door_top_left_x, door_top_left_y + 15,
-            door_bottom_right_x, door_top_left_y + 15 + bar_height,
+            x_porte, y_porte + 15,
+            x_porte + largeur_porte, y_porte + 20,
             fill="#8B4513", outline="black"
         )
         self.canvas.create_rectangle(
-            door_top_left_x, door_bottom_right_y - 15 - bar_height,
-            door_bottom_right_x, door_bottom_right_y - 15,
+            x_porte, gauche_triangle_y + hauteur_rectangle - 20,
+            x_porte + largeur_porte, gauche_triangle_y + hauteur_rectangle - 15,
             fill="#8B4513", outline="black"
         )
 
-        #poignée circulaire
-        handle_radius = 2
-        handle_x = door_top_left_x + door_width / 3
-        handle_y = (door_top_left_y + door_bottom_right_y) / 2
+        # Cercles concentriques au centre
         self.canvas.create_oval(
-            handle_x - handle_radius, handle_y - handle_radius,
-            handle_x + handle_radius, handle_y + handle_radius,
-            fill="black"
-        )
-
-        #charnières
-        hinge_width = 7
-        hinge_height = 2
-        self.canvas.create_rectangle(
-            door_bottom_right_x - hinge_width, door_top_left_y + 10,
-            door_bottom_right_x, door_top_left_y + 10 + hinge_height,
-            fill="gray", outline="black"
-        )
-        self.canvas.create_rectangle(
-            door_bottom_right_x - hinge_width, door_bottom_right_y - 10 - hinge_height,
-            door_bottom_right_x, door_bottom_right_y - 10,
-            fill="gray", outline="black"
-        )
-
-        # Dessiner les cercles concentriques au centre, au-dessus du toit et de la base
-        self.canvas.create_oval(
-            center_x - outer_radius, center_y - outer_radius,
-            center_x + outer_radius, center_y + outer_radius,
+            centre_x - rayon_externe, centre_y - rayon_externe,
+            centre_x + rayon_externe, centre_y + rayon_externe,
             fill="saddlebrown", outline="black", width=2
         )
-
         self.canvas.create_oval(
-            center_x - middle_radius, center_y - middle_radius,
-            center_x + middle_radius, center_y + middle_radius,
+            centre_x - rayon_moyen, centre_y - rayon_moyen,
+            centre_x + rayon_moyen, centre_y + rayon_moyen,
             fill="dimgray", outline="black", width=2
         )
-
         self.canvas.create_oval(
-            center_x - inner_radius, center_y - inner_radius,
-            center_x + inner_radius, center_y + inner_radius,
+            centre_x - rayon_interne, centre_y - rayon_interne,
+            centre_x + rayon_interne, centre_y + rayon_interne,
             fill="brown", outline="black", width=2
         )
 
-        # Fonction pour dessiner une aile détaillée du moulin
-        def dessiner_aile_detaillée(angle):
-            length = 60  # Longueur de l'aile
-            width = 10   # Largeur de l'aile
-            segments = 3  # Nombre de segments pour l'effet détaillé
+        # Ailes du moulin
+        def dessiner_aile(angle):
+            longueur_aile = 60
+            largeur_aile = 10
+            segments = 3
 
-            # Calculer les points de la ligne centrale de l'aile
-            end_x = center_x + (outer_radius + length) * math.cos(angle)
-            end_y = center_y + (outer_radius + length) * math.sin(angle)
+            fin_x = centre_x + (rayon_externe + longueur_aile) * math.cos(angle)
+            fin_y = centre_y + (rayon_externe + longueur_aile) * math.sin(angle)
+            self.canvas.create_line(centre_x, centre_y, fin_x, fin_y, fill="#724f3c", width=4)
 
-            # Dessiner la ligne centrale de l'aile
-            self.canvas.create_line(center_x, center_y, end_x, end_y, fill="#724f3c", width=4)
-
-            # Dessiner les segments autour de la ligne centrale
             for i in range(segments):
-                segment_start_x = center_x + (outer_radius + offset_from_center + i * (length / segments)) * math.cos(angle)
-                segment_start_y = center_y + (outer_radius + offset_from_center + i * (length / segments)) * math.sin(angle)
-                segment_end_x = center_x + (outer_radius + offset_from_center + (i + 1) * (length / segments)) * math.cos(angle)
-                segment_end_y = center_y + (outer_radius + offset_from_center + (i + 1) * (length / segments)) * math.sin(angle)
-                
-                # Calculer les décalages pour la largeur de chaque segment
-                offset_x = width * math.cos(angle + math.pi / 2)
-                offset_y = width * math.sin(angle + math.pi / 2)
-                
-                # Dessiner chaque segment comme un rectangle en contour
+                debut_x = centre_x + (rayon_externe + decalage_du_centre + i * (longueur_aile / segments)) * math.cos(angle)
+                debut_y = centre_y + (rayon_externe + decalage_du_centre + i * (longueur_aile / segments)) * math.sin(angle)
+                fin_segment_x = centre_x + (rayon_externe + decalage_du_centre + (i + 1) * (longueur_aile / segments)) * math.cos(angle)
+                fin_segment_y = centre_y + (rayon_externe + decalage_du_centre + (i + 1) * (longueur_aile / segments)) * math.sin(angle)
+
+                decalage_x = largeur_aile * math.cos(angle + math.pi / 2)
+                decalage_y = largeur_aile * math.sin(angle + math.pi / 2)
+
                 self.canvas.create_polygon(
-                    segment_start_x - offset_x, segment_start_y - offset_y,
-                    segment_start_x + offset_x, segment_start_y + offset_y,
-                    segment_end_x + offset_x, segment_end_y + offset_y,
-                    segment_end_x - offset_x, segment_end_y - offset_y,
+                    debut_x - decalage_x, debut_y - decalage_y,
+                    debut_x + decalage_x, debut_y + decalage_y,
+                    fin_segment_x + decalage_x, fin_segment_y + decalage_y,
+                    fin_segment_x - decalage_x, fin_segment_y - decalage_y,
                     outline="#875638", fill="", width=2
                 )
 
-        # Dessiner les quatre ailes avec une rotation initiale de 30 degrés
-        initial_angle = math.pi / 6  # 30 degrés en radians
         for i in range(4):
-            angle = initial_angle + i * math.pi / 2  # Ajouter 90 degrés pour chaque aile
-            dessiner_aile_detaillée(angle)
+            dessiner_aile(math.pi / 6 + i * math.pi / 2)
 
 
 
-    def get_element_size(self, element_type):
-
-        """Retourne la taille (largeur, hauteur) de l'élément en fonction de son type."""
-        if element_type == "tree":
-            foliage_size = 30
-            trunk_width = 10
-            trunk_height = 20
-            width = foliage_size
-            height = foliage_size + trunk_height
-            return (width, height)
-
-        elif element_type == "village":
-            castle_width = 60
-            castle_height = 60
-            return (castle_width, castle_height)
-
-        elif element_type == "mountain":
-            mountain_base = 40
-            mountain_height = 40
-            return (mountain_base, mountain_height)
-
-        # Ajouter d'autres éléments ici si nécessaire
-        else:
-            return None
-        bounding_box
-    def get_element_bounding_box(self, x, y, element_type):
+    def obtenir_bounding_box_element(self, x, y, type_element):
         """
         Retourne les limites exactes (bounding box) d'un élément à partir de sa position (x, y).
-        Cette méthode calcule la zone occupée par l'élément pour permettre des vérifications (par exemple, collisions).
+        Permet des vérifications comme les collisions.
         """
-        if element_type == "tree":
-            # Taille définie dans la création des arbres
-            foliage_size = 30  # Taille du feuillage
-            trunk_width = 10   # Largeur du tronc
-            trunk_height = 20  # Hauteur du tronc
+        if type_element == "arbre":
+            taille_feuillage = 30
+            largeur_tronc = 10
+            hauteur_tronc = 20
 
-            element_left = x - foliage_size // 2 + 13
-            element_top = y - foliage_size + 20
-            element_right = x + foliage_size // 2 + 13
-            element_bottom = y + trunk_height + foliage_size - 10  # Feuillage + tronc
-            return (element_left, element_top, element_right, element_bottom)
+            gauche = x - taille_feuillage // 2 + 13
+            haut = y - taille_feuillage + 20
+            droite = x + taille_feuillage // 2 + 13
+            bas = y + hauteur_tronc + taille_feuillage - 10
+            return (gauche, haut, droite, bas)
 
-        elif element_type == "village":
-            # Dimensions du village tirées de create_castle_village
-            element_left = x - 8  # Tour gauche
-            element_top = y - 30  # Haut du drapeau
-            element_right = x + 68  # Tour droite
-            element_bottom = y + 45  # Bas de la base
-            return (element_left, element_top, element_right, element_bottom)
+        elif type_element == "village":
+            gauche = x - 8
+            haut = y - 30
+            droite = x + 68
+            bas = y + 45
+            return (gauche, haut, droite, bas)
 
-        elif element_type == "mountain":
-            # Taille dynamique de la montagne (par défaut 40)
-            size = 40  # La base est définie comme 2 * size
-            element_left = x  # Base gauche
-            element_top = y  # Sommet
-            element_right = x + 2 * size  # Base droite
-            element_bottom = y + size  # Bas
-            return (element_left, element_top, element_right, element_bottom)
+        elif type_element == "montagne":
+            taille = 40
+            gauche = x
+            haut = y
+            droite = x + 2 * taille
+            bas = y + taille
+            return (gauche, haut, droite, bas)
 
         else:
-            print(f"Erreur : type d'élément inconnu '{element_type}'.")
+            print(f"Erreur : type d'élément inconnu '{type_element}'.")
             return None
+
 

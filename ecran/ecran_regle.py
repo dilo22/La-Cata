@@ -16,7 +16,7 @@ class ReglesJeu(Ecran):
             self.fenetre = tk.Toplevel()
             self.fenetre.title("Règles du jeu")
             self.fenetre.geometry("1000x500")
-            self.fenetre.iconbitmap("images/icone.ico")
+            #self.fenetre.iconbitmap("images/icone.ico")
 
             # Appeler une méthode pour ajouter les éléments dans la fenêtre
             self.ajouter_elements()

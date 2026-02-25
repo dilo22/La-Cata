@@ -44,19 +44,19 @@ class EcranJeu(Ecran):
         self.cycle_termine = False 
 
     def initialiser_interface(self):
-        self.fenetre_jeu = self.graphique.creer_fenetre("La Cata", 1400, 750, "images/icone.ico")
+        self.fenetre_jeu = self.graphique.creer_fenetre("La Cata", 1400, 750)
         # Chargement de l'image
-        image_path = "images/acheter_village.png"
-        image_soldats_path = "images/soldats.png"
-        image_richesse_path = "images/richesse.png"
-        image_acheter_soldats_path = "images/acheter_soldats.png"
+        image_chemin = "images/acheter_village.png"
+        image_soldats_chemin = "images/soldats.png"
+        image_richesse_chemin = "images/richesse.png"
+        image_acheter_soldats_chemin = "images/acheter_soldats.png"
         image_ressources_globales = "images/ressources_globales.png"
         image_width = 50  
         image_height = 50  
-        self.image_acheter_village = self.graphique._creer_image(image_path, image_width, image_height, master=self.fenetre_jeu)
-        self.image_acheter_soldats = self.graphique._creer_image(image_acheter_soldats_path, image_width, image_height, master=self.fenetre_jeu)
-        self.image_soldats = self.graphique._creer_image(image_soldats_path, image_width, image_height, master=self.fenetre_jeu)
-        self.image_richesse = self.graphique._creer_image(image_richesse_path, image_width, image_height, master=self.fenetre_jeu)
+        self.image_acheter_village = self.graphique._creer_image(image_chemin, image_width, image_height, master=self.fenetre_jeu)
+        self.image_acheter_soldats = self.graphique._creer_image(image_acheter_soldats_chemin, image_width, image_height, master=self.fenetre_jeu)
+        self.image_soldats = self.graphique._creer_image(image_soldats_chemin, image_width, image_height, master=self.fenetre_jeu)
+        self.image_richesse = self.graphique._creer_image(image_richesse_chemin, image_width, image_height, master=self.fenetre_jeu)
         self.image_ressources_globales = self.graphique._creer_image(image_ressources_globales, image_width, image_height, master=self.fenetre_jeu)
         # Ajouter le menu
         self.ajouter_menu()
@@ -106,20 +106,18 @@ class EcranJeu(Ecran):
         #self.joueurs = [Noble("Seigneur Humain", est_bot=False), Noble("Bot 1", est_bot=True)]
         self.joueurs = [Noble("Seigneur Humain", est_bot=False), Noble("Bot 1", est_bot=True), Noble("Bot 2", est_bot=True)
                         , Noble("Bot 3", est_bot=True), Noble("Bot 4", est_bot=True), Noble("Bot 5", est_bot=True)]
-        bouton_menu = tk.Button(frame_centre, text="Menu", command=self.ouvrir_menu, bg="green", fg="white", font=("Arial", 12, "bold"))
-        bouton_menu.place(relx=0.99, rely=0.94, anchor="ne")
-        # Section des actions (agrandi pour mieux gérer l'image)
-        frame_bas = self.graphique.creer_frame(frame_principale, bg="green", height=150)  # Augmenté de 100 à 150
+        #bouton_menu = tk.Button(frame_centre, text="Menu", command=self.ouvrir_menu, bg="green", fg="white", font=("Arial", 12, "bold"))
+        #bouton_menu.place(relx=0.99, rely=0.94, anchor="ne")
+
+        frame_bas = self.graphique.creer_frame(frame_principale, bg="green", height=150)  
         frame_bas.pack(side="bottom", fill="x")
         self.creer_bouton_acheter_village(frame_bas)
         self.creer_bouton_acheter_soldats(frame_bas)
-        #self.creer_bouton(frame_bas)
         self.commencer_tours()
         # Label de notification
         self.notification_label = tk.Label(self.fenetre_jeu, text="", bg="#FFD700", fg="black", font=("Arial", 10), wraplength=300)
         self.notification_label.place(x=10, y=10)  # Positionnez le label en haut à gauche
-        self.notification_label.lower()  # Cachez-le au départ
-        #bouton_menu = tk.Button(frame_principale, text="Menu", command=self.ouvrir_menu, bg="#43a7c8", fg="white", font=("Arial", 12, "bold"))
+        self.notification_label.lower() 
 
 
     def fin_tour(self):
@@ -174,8 +172,51 @@ class EcranJeu(Ecran):
         evenement = random.choice(liste_evenements)
         print(f"Événement aléatoire choisi : {evenement}")
 
-        # Continuer le jeu avec le prochain cycle
+
+        # Appliquer les effets de l'événement
+        if evenement == "Récolte Abondante":
+            self.reaction_recolte_abondante()
+        elif evenement == "Famine":
+            self.reaction_famine()
+        elif evenement == "Épidémie":
+            self.reaction_epidemie()
+        elif evenement == "Pillage":
+            self.reaction_pillage()
+        elif evenement == "Incendie":
+            self.reaction_incendie()
+            # Continuer le jeu avec le prochain cycle
         self.commencer_tours()
+
+    def reaction_recolte_abondante(self):
+        """Effet d'une récolte abondante : augmente les ressources."""
+        """for village_id in self.gestionnaire_villages.villages:
+            self.gestionnaire_villages.villages[village_id].ressources_globales += 50"""
+        self.afficher_notification("Les récoltes ont été abondantes ! Les ressources augmentent")
+
+    def reaction_famine(self):
+        """Effet d'une famine : réduit les ressources."""
+        """for village_id in self.gestionnaire_villages.villages:
+            self.gestionnaire_villages.villages[village_id].ressources_globales -= 30"""
+        self.afficher_notification("Une famine frappe le fief ! Les ressources diminuent")
+
+    def reaction_epidemie(self):
+        """Effet d'une épidémie : réduit la population et l'humeur."""
+        """for village_id in self.gestionnaire_villages.personnages:
+            for personnage in self.gestionnaire_villages.personnages[village_id]:
+                personnage.humeur -= 2"""
+        self.afficher_notification("Une épidémie ravage les villages ! L'humeur diminue")
+
+    def reaction_pillage(self):
+        """Effet d'un pillage : réduit l'argent."""
+        """for village_id in self.gestionnaire_villages.villages:
+            self.gestionnaire_villages.villages[village_id].richesse -= 40"""
+        self.afficher_notification("Des pillages ont eu lieu ! L'argent diminue")
+
+    def reaction_incendie(self):
+        """Effet d'un incendie : détruit des bâtiments ou réduit les ressources."""
+        """for village_id in self.gestionnaire_villages.villages:
+            self.gestionnaire_villages.villages[village_id].ressources_globales -= 20"""
+        self.afficher_notification("Un incendie détruit des récoltes ! Les ressources diminuent")
 
     def commencer_tours(self):
         """Gère les tours de jeu."""
@@ -376,16 +417,7 @@ class EcranJeu(Ecran):
     def sauvgarder(self):
             pass
     def fermer_village(self, village_index):
-        """Ferme un village spécifique."""
-        if village_index in self.villages:
-            try:
-                self.villages[village_index].fermer_village()
-                self.village_ferme(village_index)  # Passez les arguments nécessaires
-            except Exception as e:
-                print(f"Erreur lors de la fermeture du village {village_index}: {e}")
-            finally:
-                del self.villages[village_index]
-                print(f"Village {village_index} fermé.")
+        pass
     def ajouter_menu(self):
         """Ajoute un menu à la fenêtre de jeu."""
         menu_bar = tk.Menu(self.fenetre_jeu)
@@ -410,8 +442,8 @@ class EcranJeu(Ecran):
 
     def ouvrir_parametres(self):
         """Ouvre la fenêtre des paramètres."""
-        self.gestionnaire_etat_ecran.set_etat(EcranEtat.PARAMETRES)
-        self.gestionnaire_etat_ecran.afficher_etat()
+        self.gestionnaire_etat.set_etat(EcranEtat.PARAMETRES)
+        self.gestionnaire_etat.afficher_etat()
 
     def sauvegarder_partie(self):
         """Sauvegarde la partie."""
