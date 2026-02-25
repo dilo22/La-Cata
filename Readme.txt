@@ -121,5 +121,4 @@ GraphiqueInterfaceTk (hérite de GraphiqueInterface)
  Auteurs :
 
 - HIBA Hedil
-- MGUIG Firas 
 
